@@ -1,0 +1,160 @@
+// Lebensbereiche und Zielvorlagen. Vorlagen sind Startpunkte: alles bleibt im Assistenten änderbar.
+// Zieltypen: habit (Gewohnheit), target (Zielwert bis Datum), skill (Können/Bestwert), project (Projekt).
+
+export const AREAS = {
+  gesundheit: { label: 'Gesundheit & Sport', icon: '💪' },
+  beruf: { label: 'Beruf & Lernen', icon: '🎓' },
+  finanzen: { label: 'Finanzen', icon: '💶' },
+  persoenlich: { label: 'Persönliches & Beziehungen', icon: '🌱' },
+};
+
+export const TYPES = {
+  habit: { label: 'Gewohnheit', hint: 'Etwas regelmäßig tun, z. B. 3× pro Woche trainieren' },
+  target: { label: 'Zielwert', hint: 'Eine Zahl erreichen, z. B. 3.000 € gespart oder 80 kg' },
+  skill: { label: 'Können', hint: 'Einen Bestwert steigern, z. B. 5 Klimmzüge oder 5 km laufen' },
+  project: { label: 'Projekt', hint: 'Etwas fertigstellen, z. B. eine Bewerbung oder Prüfung' },
+};
+
+/**
+ * step: der erste Wochenschritt als Wenn-dann-Plan.
+ * milestones: nur für habit/project; bei target/skill rechnet die App Etappen aus Start- und Zielwert.
+ */
+export const TEMPLATES = [
+  // Gesundheit & Sport
+  {
+    id: 'training', area: 'gesundheit', type: 'habit', title: 'Regelmäßig trainieren',
+    why: 'Mehr Energie und ein Körper, auf den ich mich verlassen kann.',
+    obstacle: 'Nach einem langen Tag fehlt mir die Lust.',
+    step: { anchor: 'nach der Arbeit/Schule nach Hause komme', action: 'ziehe ich sofort die Sportsachen an und trainiere 30 min', minimum: '10 min Bewegung', days: [0, 2, 4] },
+    milestones: [
+      { title: 'Einstieg: an den geplanten Tagen erscheinen – Mindestversion zählt', weeks: 2 },
+      { title: 'Volle Einheiten an den geplanten Tagen', weeks: 4 },
+      { title: 'Halten, auch nach einem Ausfall direkt weitermachen', weeks: 6 },
+    ],
+  },
+  {
+    id: 'schlaf', area: 'gesundheit', type: 'habit', title: 'Besser schlafen',
+    why: 'Ausgeschlafen bin ich konzentrierter und besser gelaunt.',
+    obstacle: 'Abends hänge ich am Handy und es wird spät.',
+    step: { anchor: 'es 30 min vor meiner Bettzeit ist', action: 'lade ich das Handy außerhalb des Schlafzimmers', minimum: 'Handy weg, Licht aus zur Bettzeit', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Feste Bettzeit an Wochentagen', weeks: 2 },
+      { title: 'Feste Bettzeit auch am Wochenende (max. 1 h Abweichung)', weeks: 3 },
+      { title: 'Halten – Gewohnheiten brauchen meist 2–3 Monate', weeks: 6 },
+    ],
+  },
+  {
+    id: 'abnehmen', area: 'gesundheit', type: 'target', title: 'Gesund abnehmen', unit: 'kg',
+    why: 'Ich will mich in meinem Körper wohler fühlen.',
+    obstacle: 'Abends snacke ich aus Langeweile.',
+    step: { anchor: 'ich abends Lust auf Snacks bekomme', action: 'trinke ich ein Glas Wasser und esse Obst oder Quark', minimum: 'ein Glas Wasser', days: [0, 1, 2, 3, 4, 5, 6] },
+  },
+  {
+    id: 'laufen', area: 'gesundheit', type: 'skill', title: '5 km am Stück laufen', unit: 'km', start: 1, target: 5,
+    why: 'Ich will zeigen, dass ich es durchziehe.',
+    obstacle: 'Ich fange zu schnell an und gebe auf.',
+    step: { anchor: 'ich samstags gefrühstückt habe', action: 'laufe ich in Plaudertempo, Gehpausen erlaubt', minimum: '10 min gehen und joggen im Wechsel', days: [1, 3, 5] },
+  },
+  {
+    id: 'klimmzug', area: 'gesundheit', type: 'skill', title: 'Mehr Klimmzüge schaffen', unit: 'Wdh.', start: 0, target: 5,
+    why: 'Ein Klimmzug ist für mich ein Zeichen echter Kraft.',
+    obstacle: 'Ohne Fortschritt verliere ich die Motivation.',
+    step: { anchor: 'ich ins Training gehe', action: 'mache ich als Erstes 3 Sätze negative Klimmzüge', minimum: '1 Satz Hängen an der Stange', days: [0, 2, 4] },
+  },
+  // Beruf & Lernen
+  {
+    id: 'pruefung', area: 'beruf', type: 'project', title: 'Prüfung bestehen',
+    why: 'Der Abschluss öffnet mir neue Türen.',
+    obstacle: 'Ich schiebe das Lernen auf, bis es knapp wird.',
+    step: { anchor: 'ich nach dem Mittagessen sitze', action: 'lerne ich 30 min, Handy in einem anderen Raum', minimum: '10 min ein Thema wiederholen', days: [0, 1, 2, 3] },
+    milestones: [
+      { title: 'Stoff sammeln und Themenliste erstellen', weeks: 1 },
+      { title: 'Lernplan bis zur Prüfung festlegen', weeks: 1 },
+      { title: 'Alle Themen einmal durcharbeiten', weeks: 4 },
+      { title: 'Wiederholen mit Karteikarten (Abstände 1/3/7 Tage)', weeks: 2 },
+      { title: 'Probeprüfung unter Zeitdruck', weeks: 1 },
+    ],
+  },
+  {
+    id: 'skill', area: 'beruf', type: 'habit', title: 'Eine neue Fähigkeit lernen',
+    why: 'Ich will beruflich weiterkommen.',
+    obstacle: 'Mir fehlt die Zeit unter der Woche.',
+    step: { anchor: 'ich morgens meinen Kaffee trinke', action: 'lerne ich 20 min (Kurs, Buch oder Übung)', minimum: '5 min', days: [0, 1, 2, 3, 4] },
+    milestones: [
+      { title: 'Kurs/Buch auswählen und Lernzeit festlegen', weeks: 1 },
+      { title: 'Täglich lernen, Mindestversion zählt', weeks: 3 },
+      { title: 'Erstes kleines Projekt mit der Fähigkeit umsetzen', weeks: 4 },
+    ],
+  },
+  {
+    id: 'job', area: 'beruf', type: 'project', title: 'Neuen Job finden',
+    why: 'Ich will Arbeit, die mich weiterbringt.',
+    obstacle: 'Absagen demotivieren mich.',
+    step: { anchor: 'ich sonntags um 10 Uhr am Schreibtisch sitze', action: 'arbeite ich 45 min an Bewerbungen', minimum: 'eine Stellenanzeige speichern', days: [6] },
+    milestones: [
+      { title: 'Was will ich? 3 Kriterien für den neuen Job festlegen', weeks: 1 },
+      { title: 'Lebenslauf und Profil aktualisieren', weeks: 1 },
+      { title: '5 passende Stellen finden', weeks: 2 },
+      { title: '5 Bewerbungen abschicken', weeks: 3 },
+      { title: 'Vorstellungsgespräche vorbereiten', weeks: 2 },
+    ],
+  },
+  // Finanzen
+  {
+    id: 'notgroschen', area: 'finanzen', type: 'target', title: 'Notgroschen aufbauen', unit: '€', start: 0, target: 3000,
+    why: 'Ich will ruhig schlafen, wenn mal etwas kaputtgeht.',
+    obstacle: 'Am Monatsende ist nichts mehr übrig.',
+    step: { anchor: 'montags meine Woche plane', action: 'lege ich einen festen Betrag aufs Sparkonto (Dauerauftrag zählt)', minimum: '10 €', days: [0] },
+  },
+  {
+    id: 'schulden', area: 'finanzen', type: 'target', title: 'Schulden abbauen', unit: '€',
+    why: 'Ich will finanziell frei sein.',
+    obstacle: 'Spontankäufe machen den Plan kaputt.',
+    step: { anchor: 'ich etwas über 30 € kaufen will', action: 'warte ich 48 Stunden, bevor ich kaufe', minimum: 'Kauf auf eine Merkliste setzen', days: [0, 1, 2, 3, 4, 5, 6] },
+  },
+  {
+    id: 'budget', area: 'finanzen', type: 'habit', title: 'Überblick über meine Ausgaben',
+    why: 'Ich will wissen, wohin mein Geld geht.',
+    obstacle: 'Ich vergesse, Ausgaben aufzuschreiben.',
+    step: { anchor: 'ich abends die Zähne geputzt habe', action: 'trage ich die Ausgaben des Tages ein', minimum: 'nur den größten Posten eintragen', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Zwei Wochen lang alle Ausgaben aufschreiben', weeks: 2 },
+      { title: 'Kategorien bilden und größte Posten erkennen', weeks: 1 },
+      { title: 'Monatsbudget pro Kategorie festlegen und einhalten', weeks: 4 },
+    ],
+  },
+  // Persönliches & Beziehungen
+  {
+    id: 'lesen', area: 'persoenlich', type: 'habit', title: 'Mehr lesen',
+    why: 'Lesen beruhigt mich und bringt neue Ideen.',
+    obstacle: 'Ich greife abends automatisch zum Handy.',
+    step: { anchor: 'ich ins Bett gehe', action: 'lese ich 15 min in einem Buch', minimum: 'eine Seite', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Buch neben das Bett legen, jeden Abend eine Seite', weeks: 2 },
+      { title: '15 min an 5 von 7 Abenden', weeks: 4 },
+      { title: 'Erstes Buch beenden', weeks: 4 },
+    ],
+  },
+  {
+    id: 'offline', area: 'persoenlich', type: 'habit', title: 'Handyfreie Zeit',
+    why: 'Ich will meine Zeit bewusster nutzen.',
+    obstacle: 'Benachrichtigungen ziehen mich immer wieder rein.',
+    step: { anchor: 'ich nach Hause komme', action: 'lege ich das Handy für 1 Stunde in die Schublade', minimum: '15 min Handy weg', days: [0, 1, 2, 3, 4] },
+    milestones: [
+      { title: 'Benachrichtigungen auf das Nötigste reduzieren', weeks: 1 },
+      { title: 'Täglich eine handyfreie Stunde', weeks: 3 },
+      { title: 'Handyfreie Stunde mit etwas Gutem füllen (Sport, Lesen, Freunde)', weeks: 4 },
+    ],
+  },
+  {
+    id: 'kontakt', area: 'persoenlich', type: 'habit', title: 'Freundschaften pflegen',
+    why: 'Die Menschen, die mir wichtig sind, sollen das auch merken.',
+    obstacle: 'Im Alltag geht das unter.',
+    step: { anchor: 'es Sonntagabend ist', action: 'schreibe oder rufe ich eine Person an, die mir wichtig ist', minimum: 'eine kurze Nachricht', days: [6] },
+    milestones: [
+      { title: 'Liste mit 5 wichtigen Menschen machen', weeks: 1 },
+      { title: 'Jede Woche eine Person kontaktieren', weeks: 4 },
+      { title: 'Ein Treffen pro Monat planen', weeks: 4 },
+    ],
+  },
+];

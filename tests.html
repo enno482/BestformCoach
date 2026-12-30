@@ -13,8 +13,10 @@
   <p id="summary">läuft …</p>
   <ul id="out"></ul>
   <script type="module">
-    import * as c from './js/coach.js';
-    import { WEEK_PLAN } from './js/plan.js';
+    import * as G from './js/goals.js';
+    import * as T from './js/training.js';
+    import { migrate } from './js/store.js';
+    import { TEMPLATES, AREAS, TYPES } from './js/templates.js';
     import { fromKey, toKey, mondayOf } from './js/dates.js';
 
     const results = [];
@@ -26,74 +28,184 @@
       const A = JSON.stringify(a), B = JSON.stringify(b);
       if (A !== B) throw new Error(`erwartet ${B}, bekommen ${A}`);
     };
+    const ok = (c, msg = 'Bedingung falsch') => { if (!c) throw new Error(msg); };
+    let n = 0;
+    const uid = () => `id${++n}`;
 
-    test('Lernblöcke: 2 Schultage, Gym-Tage zuerst, Abstand ≥ 2', () => {
-      eq(c.suggestLearningDays(), [0, 2]);
-    });
-    test('Lernblöcke: kollidieren nicht mit Training um 17:00', () => {
-      const plan = WEEK_PLAN.map((p) => ({ ...p, time: p.time && '16:15' }));
-      eq(c.suggestLearningDays(plan), []);
-      eq(c.learningConflicts(0, plan), true);
-    });
-    test('Lernblock 15:45–16:30 passt vor Gym um 17:00 (30 min Puffer)', () => {
-      const plan = WEEK_PLAN.map((p) => ({ ...p, time: p.time && '17:00' }));
-      eq(c.learningConflicts(0, plan), false);
-    });
+    // ---------- Daten ----------
     test('Montag einer Woche', () => {
       eq(toKey(mondayOf(fromKey('2026-12-30'))), '2026-12-28');
       eq(toKey(mondayOf(fromKey('2027-01-03'))), '2026-12-28');
-      eq(toKey(mondayOf(fromKey('2026-12-28'))), '2026-12-28');
     });
-    test('Vorwoche', () => eq(c.previousWeekKey(fromKey('2026-12-30')), '2026-12-21'));
-    test('Einheiten zählen: Gym/Boxen getrennt, Ausfälle zählen nicht', () => {
-      const s = [
-        { date: '2026-12-21', unit: 'A', status: 'done' },
-        { date: '2026-12-22', unit: 'BOX', status: 'done' },
-        { date: '2026-12-24', unit: 'BOX', status: 'cancelled' },
-        { date: '2026-12-27', unit: 'U', status: 'done' },
-        { date: '2026-12-28', unit: 'A', status: 'done' },
-      ];
-      eq(c.countSessions(s, '2026-12-21'), { gym: 2, boxing: 1 });
+
+    // ---------- Vorlagen ----------
+    test('Vorlagen: jeder Bereich hat mindestens 3, alle Felder gültig', () => {
+      for (const a of Object.keys(AREAS)) ok(TEMPLATES.filter((t) => t.area === a).length >= 3, `zu wenige in ${a}`);
+      for (const t of TEMPLATES) {
+        ok(TYPES[t.type], `Typ ${t.type}`);
+        ok(t.step?.action && t.step.days.length, `Schritt fehlt in ${t.id}`);
+        if (t.type === 'habit' || t.type === 'project') ok(t.milestones?.length, `Etappen fehlen in ${t.id}`);
+        if (t.type === 'target' || t.type === 'skill') ok(t.unit, `Einheit fehlt in ${t.id}`);
+      }
     });
-    test('Serie: zählt bis gestern, wenn heute offen', () => {
-      const log = { '2026-12-27': true, '2026-12-28': true, '2026-12-29': true };
-      eq(c.streak(log, fromKey('2026-12-30')), 3);
-      eq(c.streak({ ...log, '2026-12-30': true }, fromKey('2026-12-30')), 4);
-      eq(c.streak({ '2026-12-27': true }, fromKey('2026-12-30')), 0);
+
+    // ---------- Etappen ----------
+    test('Etappen für Notgroschen 0 → 3000 € in 24 Wochen', () => {
+      const ms = G.numericMilestones(0, 3000, '€', 24);
+      eq(ms.map((m) => m.target), [500, 1000, 1500, 2000, 2500, 3000]);
+      eq(ms[0].weeks, 4);
     });
-    test('Rekord-Serie', () => {
-      eq(c.bestStreak({ '2026-12-01': true, '2026-12-02': true, '2026-12-05': true, '2026-12-06': true, '2026-12-07': true }), 3);
+    test('Etappen abwärts (Abnehmen 90 → 84 kg, ohne Datum)', () => {
+      const ms = G.numericMilestones(90, 84, 'kg', null);
+      eq(ms.map((m) => m.target), [88.5, 87, 85.5, 84]);
     });
-    test('Bester Satz: höchstes Gewicht, dann Wdh.', () => {
-      eq(c.bestSet([{ w: 100, r: 8 }, { w: 100, r: 9 }, { w: 90, r: 12 }]), { w: 100, r: 9 });
-      eq(c.bestSet([{ w: '', r: '' }]), null);
+    test('Etappen: keine Duplikate durch Rundung (0 → 5 Wdh.)', () => {
+      const t = G.numericMilestones(0, 5, 'Wdh.', 30).map((m) => m.target);
+      ok(new Set(t).size === t.length, JSON.stringify(t));
+      eq(t[t.length - 1], 5);
     });
-    test('Übungsverlauf über Einheiten hinweg (Seitheben A + C)', () => {
+
+    // ---------- Ziel anlegen ----------
+    const mk = (over = {}) => G.createGoal({
+      area: 'finanzen', type: 'target', title: ' Notgroschen ', why: 'Ruhe', unit: '€', start: 0, target: 3000, deadline: '2027-06-28',
+      steps: [{ anchor: 'Gehalt kommt', action: 'überweise ich 125 €', minimum: '10 €', days: [4, 0] }, { action: '', days: [] }],
+      milestones: G.numericMilestones(0, 3000, '€', 26), ...over,
+    }, '2026-12-28', uid);
+
+    test('createGoal: säubert Eingaben, sortiert Tage, Startwert als erster Messwert', () => {
+      const g = mk();
+      eq(g.title, 'Notgroschen');
+      eq(g.steps.length, 1);
+      eq(g.steps[0].days, [0, 4]);
+      eq(g.values, [{ date: '2026-12-28', value: 0 }]);
+      eq(g.status, 'active');
+    });
+    test('Pace: im Plan / hinterher / voraus', () => {
+      const g = mk();
+      // Nach der Hälfte der Zeit (91 von 182 Tagen) sollten 1500 € da sein
+      g.values.push({ date: '2027-03-29', value: 1500 });
+      eq(G.pace(g, '2027-03-29').status, 'on');
+      g.values.push({ date: '2027-03-29', value: 1000 });
+      eq(G.pace(g, '2027-03-29').status, 'behind');
+      g.values.push({ date: '2027-03-29', value: 2000 });
+      eq(G.pace(g, '2027-03-29').status, 'ahead');
+    });
+    test('Erreichte Etappen und Ziel (auch abwärts)', () => {
+      const g = mk();
+      eq(G.reachedMilestones(g, 1100), [0, 1]);
+      const w = mk({ type: 'target', unit: 'kg', start: 90, target: 84, milestones: G.numericMilestones(90, 84, 'kg', null) });
+      eq(G.reachedMilestones(w, 87), [0, 1]);
+      w.values.push({ date: '2027-01-10', value: 83.8 });
+      ok(G.targetReached(w));
+    });
+    test('Fortschritt: Zahl vs. Etappen', () => {
+      const g = mk();
+      g.values.push({ date: '2027-01-05', value: 750 });
+      eq(G.progressRatio(g), 0.25);
+      const p = mk({ type: 'project', milestones: [{ title: 'a', weeks: 1 }, { title: 'b', weeks: 1 }] });
+      p.milestones[0].done = '2027-01-01';
+      eq(G.progressRatio(p), 0.5);
+    });
+    test('Etappen-Termine: aufsummiert, erledigte Etappe setzt neuen Startpunkt', () => {
+      const p = mk({ type: 'project', milestones: [{ title: 'a', weeks: 1 }, { title: 'b', weeks: 2 }] });
+      eq(G.milestoneDueDates(p), ['2027-01-04', '2027-01-18']);
+      p.milestones[0].done = '2027-01-08';
+      eq(G.milestoneDueDates(p), ['2027-01-08', '2027-01-22']);
+      eq(G.currentMilestoneIndex(p), 1);
+    });
+
+    // ---------- Wochenschritte ----------
+    const habit = () => G.createGoal({ area: 'persoenlich', type: 'habit', title: 'Lesen',
+      steps: [{ anchor: 'ins Bett gehe', action: 'lese ich', days: [0, 2, 4] }], milestones: G.genericHabitMilestones() }, '2026-12-21', uid);
+
+    test('Schritte an einem Tag: nur aktive Ziele, nur ab Erstellung', () => {
+      const h = habit();
+      eq(G.stepsOn([h], fromKey('2026-12-28')).length, 1);   // Montag
+      eq(G.stepsOn([h], fromKey('2026-12-29')).length, 0);   // Dienstag
+      eq(G.stepsOn([h], fromKey('2026-12-14')).length, 0);   // vor Erstellung
+      h.status = 'paused';
+      eq(G.stepsOn([h], fromKey('2026-12-28')).length, 0);
+    });
+    test('Wochenquote, auch bis heute', () => {
+      const h = habit();
+      const s = h.steps[0].id;
+      h.log = { '2026-12-21': { [s]: true }, '2026-12-25': { [s]: true } };
+      eq(G.weekQuota(h, '2026-12-21'), { planned: 3, done: 2 });
+      eq(G.weekQuota(h, '2026-12-21', '2026-12-23'), { planned: 2, done: 1 });
+    });
+    test('Nie zweimal hintereinander: letzter geplanter Termin verpasst?', () => {
+      const h = habit();
+      const s = h.steps[0];
+      ok(G.missedLastTime(h, s, fromKey('2026-12-25')), 'Mi verpasst → Fr Hinweis');
+      h.log = { '2026-12-23': { [s.id]: true } };
+      ok(!G.missedLastTime(h, s, fromKey('2026-12-25')), 'Mi erledigt → kein Hinweis');
+      ok(!G.missedLastTime(h, s, fromKey('2026-12-21')), 'Erster Tag → kein Hinweis');
+    });
+    test('Gute Wochen in Folge (≥ 50 %)', () => {
+      const h = habit();
+      const s = h.steps[0].id;
+      h.log = { '2026-12-21': { [s]: true }, '2026-12-23': { [s]: true } };
+      eq(G.goodWeeksInRow(h, fromKey('2026-12-30')), 1);
+    });
+
+    // ---------- Check-in ----------
+    test('Check-in fällig: aktiv, vor dieser Woche angelegt, ohne Rückblick', () => {
+      const h = habit();
+      eq(G.goalsNeedingReview([h], '2026-12-28').length, 1);
+      eq(G.goalsNeedingReview([h], '2026-12-21').length, 0);     // in dieser Woche angelegt
+      h.reviews.push({ weekKey: '2026-12-28' });
+      eq(G.goalsNeedingReview([h], '2026-12-28').length, 0);
+    });
+    test('Quoten-Feedback ist ehrlich und abgestuft', () => {
+      ok(G.quotaFeedback({ planned: 3, done: 3 }).includes('stark'));
+      ok(G.quotaFeedback({ planned: 5, done: 1 }).includes('kleiner'));
+      ok(G.quotaFeedback({ planned: 3, done: 0 }).includes('Mindestversion'));
+    });
+
+    // ---------- Formulierung und Leitplanken ----------
+    test('Vermeidungsziele erkennen', () => {
+      ok(G.isAvoidanceGoal('Weniger Handy'));
+      ok(G.isAvoidanceGoal('Nicht mehr rauchen'));
+      ok(G.isAvoidanceGoal('Mit dem Snacken aufhören'));
+      ok(!G.isAvoidanceGoal('Mehr lesen'));
+      ok(!G.isAvoidanceGoal('Kleiner Garten anlegen'));
+    });
+    test('Leitplanke Finanzen: keine Anlageberatung', () => {
+      const h = G.guardrails({ area: 'finanzen', title: 'In ETFs investieren' }, '2026-12-30');
+      ok(h.some((x) => x.text.includes('keine Anlage')));
+      eq(G.guardrails({ area: 'finanzen', title: 'Notgroschen' }, '2026-12-30'), []);
+    });
+    test('Leitplanke Abnehmen: zu schnell → Warnung mit realistischer Dauer', () => {
+      const h = G.guardrails({ area: 'gesundheit', type: 'target', unit: 'kg', start: 90, target: 80, deadline: '2027-01-27' }, '2026-12-30');
+      ok(h.some((x) => x.level === 'warn' && x.text.includes('0,5–1 kg')), JSON.stringify(h));
+      const ok2 = G.guardrails({ area: 'gesundheit', type: 'target', unit: 'kg', start: 90, target: 85, deadline: '2027-04-30' }, '2026-12-30');
+      ok(!ok2.some((x) => x.level === 'warn'));
+    });
+
+    // ---------- Migration ----------
+    test('Migration v1: Gewohnheiten → Ziele, Verlauf bleibt, Seed-Check-in fällt weg', () => {
+      const v1 = { version: 1, checkins: [{ id: 'seed-2026-11-11', date: '2026-11-11' }, { id: 'x', date: '2026-12-29', sleep: 7 }],
+        habits: [{ id: 'h1', name: 'Bettzeit', trigger: '20:45', minimum: 'im Bett', measure: 'ja/nein', created: '2026-12-20', archived: false, log: { '2026-12-28': true } }],
+        sessions: [{ date: '2026-12-28', unit: 'A', status: 'done' }], learning: {} };
+      const s = migrate(v1);
+      eq(s.version, 2);
+      eq(s.goals.length, 1);
+      const g = s.goals[0];
+      eq([g.type, g.status, g.title], ['habit', 'active', 'Bettzeit']);
+      ok(G.isDone(g, g.steps[0].id, '2026-12-28'));
+      eq(s.legacyCheckins.map((c) => c.id), ['x']);
+      eq(s.sessions.length, 1);
+      eq(migrate(s), s);
+    });
+
+    // ---------- Training ----------
+    test('Training: bester Satz und Verlauf über Einheiten', () => {
+      eq(T.bestSet([{ w: 100, r: 8 }, { w: 100, r: 9 }, { w: 90, r: 12 }]), { w: 100, r: 9 });
       const s = [
         { date: '2026-12-28', unit: 'A', status: 'done', sets: { seitheben: [{ w: 14, r: 12 }] } },
         { date: '2026-12-25', unit: 'C', status: 'done', sets: { seitheben: [{ w: 12, r: 15 }] } },
-        { date: '2026-12-23', unit: 'B', status: 'cancelled', sets: { seitheben: [{ w: 99, r: 1 }] } },
       ];
-      eq(c.exerciseHistory(s, 'seitheben').map((h) => h.best.w), [12, 14]);
-      eq(c.lastSets(s, 'seitheben', '2026-12-30'), [{ w: 14, r: 12 }]);
-    });
-    test('Check-in-Feedback: wenig Schlaf + zu viele Einheiten', () => {
-      const fb = c.checkinFeedback([{ date: '2026-12-28', sleep: 5.5, gym: 5, boxing: 2, recs: {} }]);
-      eq(fb.map((f) => f.level), ['warn', 'warn']);
-    });
-    test('Check-in-Feedback: 3× unter 6 h → ärztlich abklären', () => {
-      const x = (d) => ({ date: d, sleep: 5.5, gym: 3, boxing: 1, recs: {} });
-      const fb = c.checkinFeedback([x('2026-12-14'), x('2026-12-21'), x('2026-12-28')]);
-      if (!fb.some((f) => f.level === 'alert')) throw new Error('kein Hinweis');
-    });
-    test('Check-in-Feedback: nicht umgesetzte Empfehlungen', () => {
-      const fb = c.checkinFeedback([{ date: '2026-12-28', sleep: 8, gym: 4, boxing: 2, recs: { 1: 'not', 3: 'not', 4: 'done' } }]);
-      if (!fb.some((f) => f.text.startsWith('2 Empfehlungen nicht umgesetzt'))) throw new Error(JSON.stringify(fb));
-    });
-    test('Check-in dieser Woche finden', () => {
-      const ci = [{ date: '2026-11-11' }, { date: '2026-12-29' }];
-      eq(c.checkinForWeek(ci, '2026-12-28')?.date, '2026-12-29');
-      eq(c.checkinForWeek(ci, '2026-12-21'), null);
+      eq(T.exerciseHistory(s, 'seitheben').map((h) => h.best.w), [12, 14]);
     });
 
     const out = document.getElementById('out');

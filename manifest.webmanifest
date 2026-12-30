@@ -1,7 +1,7 @@
 {
   "name": "BestformCoach",
   "short_name": "Bestform",
-  "description": "Wochen-Check-in, Trainingsplan und Gewohnheiten.",
+  "description": "Ziele erreichen in Etappen – Gesundheit, Beruf, Finanzen, Persönliches.",
   "lang": "de",
   "start_url": "./#heute",
   "scope": "./",

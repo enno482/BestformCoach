@@ -1,0 +1,301 @@
+// Reine Ziel-Logik ohne DOM – testbar über tests.html.
+import { toKey, fromKey, addDays, mondayOf, weekdayIndex, daysBetween } from './dates.js';
+
+export const MAX_ACTIVE_GOALS = 3;
+
+// ---------- Etappen ----------
+
+/** Rundet Zwischenwerte sinnvoll (Geld auf 50/10, kleine Zahlen auf 0,5). */
+export function roundNice(v, span) {
+  const a = Math.abs(span);
+  const step = a >= 2000 ? 100 : a >= 500 ? 50 : a >= 50 ? 5 : a >= 10 ? 1 : 0.5;
+  return Math.round(v / step) * step;
+}
+
+/**
+ * Etappen für Zahlen-Ziele: 3–6 gleich große Schritte zwischen Start und Ziel.
+ * totalWeeks: Wochen bis zum Zieldatum (oder null → 4 Etappen à 3 Wochen).
+ */
+export function numericMilestones(start, target, unit, totalWeeks) {
+  const s = Number(start), t = Number(target);
+  if (!Number.isFinite(s) || !Number.isFinite(t) || s === t) return [];
+  const n = totalWeeks ? Math.min(6, Math.max(3, Math.round(totalWeeks / 4))) : 4;
+  const weeks = totalWeeks ? Math.max(1, Math.round(totalWeeks / n)) : 3;
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    const v = i === n ? t : roundNice(s + ((t - s) * i) / n, t - s);
+    out.push({ title: `${fmtNum(v)} ${unit}`.trim(), target: v, weeks });
+  }
+  // Doppelte Werte durch Rundung entfernen
+  return out.filter((m, i) => i === 0 || m.target !== out[i - 1].target);
+}
+
+export function genericProjectMilestones() {
+  return [
+    { title: 'Ersten kleinen Schritt festlegen und erledigen', weeks: 1 },
+    { title: 'Die Hälfte geschafft', weeks: 3 },
+    { title: 'Fertigstellen', weeks: 3 },
+  ];
+}
+
+export function genericHabitMilestones() {
+  return [
+    { title: 'Einstieg: Mindestversion an den geplanten Tagen', weeks: 2 },
+    { title: 'Volle Version an den geplanten Tagen', weeks: 4 },
+    { title: 'Halten – nach einem Ausfall direkt weitermachen', weeks: 6 },
+  ];
+}
+
+export function weeksUntil(fromDateKey, deadlineKey) {
+  if (!deadlineKey) return null;
+  const d = daysBetween(fromDateKey, deadlineKey);
+  return d > 0 ? Math.max(1, Math.round(d / 7)) : null;
+}
+
+/** Index der aktuellen Etappe (erste nicht erledigte), -1 wenn alle erledigt. */
+export function currentMilestoneIndex(goal) {
+  return goal.milestones.findIndex((m) => !m.done);
+}
+
+/** Geplantes Enddatum je Etappe: Start + aufsummierte Wochen; erledigte Etappen verschieben den Startpunkt. */
+export function milestoneDueDates(goal) {
+  let cursor = fromKey(goal.created);
+  return goal.milestones.map((m) => {
+    if (m.done) { cursor = fromKey(m.done); return m.done; }
+    cursor = addDays(cursor, 7 * (Number(m.weeks) || 1));
+    return toKey(cursor);
+  });
+}
+
+// ---------- Zahlenfortschritt ----------
+
+export function currentValue(goal) {
+  const v = goal.values?.length ? goal.values[goal.values.length - 1].value : goal.start;
+  return Number(v);
+}
+
+/** Anteil 0..1 zwischen Start und Ziel (richtungsunabhängig). */
+export function progressRatio(goal) {
+  if (goal.type === 'target' || goal.type === 'skill') {
+    const s = Number(goal.start), t = Number(goal.target);
+    if (s === t) return 1;
+    return clamp((currentValue(goal) - s) / (t - s), 0, 1);
+  }
+  const ms = goal.milestones || [];
+  return ms.length ? ms.filter((m) => m.done).length / ms.length : 0;
+}
+
+/**
+ * Plan-Vergleich für Zielwerte mit Datum: wo sollte man heute stehen?
+ * Liefert { expected, diff, status: 'ahead'|'on'|'behind' } oder null.
+ */
+export function pace(goal, todayKey) {
+  if (goal.type !== 'target' || !goal.deadline) return null;
+  const total = daysBetween(goal.created, goal.deadline);
+  if (total <= 0) return null;
+  const elapsed = clamp(daysBetween(goal.created, todayKey), 0, total);
+  const s = Number(goal.start), t = Number(goal.target);
+  const expected = s + ((t - s) * elapsed) / total;
+  const cur = currentValue(goal);
+  const dir = Math.sign(t - s) || 1;
+  const diff = (cur - expected) * dir;          // positiv = vor dem Plan
+  const tolerance = Math.abs(t - s) * 0.03;
+  const status = diff > tolerance ? 'ahead' : diff < -tolerance ? 'behind' : 'on';
+  return { expected: roundNice(expected, t - s), diff: Math.abs(diff), status };
+}
+
+/** Erreicht ein neuer Wert Etappen? Gibt die Indizes der jetzt erreichten Etappen zurück. */
+export function reachedMilestones(goal, value) {
+  const dir = Math.sign(Number(goal.target) - Number(goal.start)) || 1;
+  return goal.milestones
+    .map((m, i) => ({ m, i }))
+    .filter(({ m }) => !m.done && m.target != null && (Number(value) - Number(m.target)) * dir >= 0)
+    .map(({ i }) => i);
+}
+
+export function targetReached(goal) {
+  if (goal.type !== 'target' && goal.type !== 'skill') return false;
+  const dir = Math.sign(Number(goal.target) - Number(goal.start)) || 1;
+  return (currentValue(goal) - Number(goal.target)) * dir >= 0;
+}
+
+// ---------- Wochenschritte ----------
+
+/** Schritte, die an einem Datum fällig sind: [{ goal, step }] (nur aktive Ziele, ab Erstellungsdatum). */
+export function stepsOn(goals, date) {
+  const key = toKey(date);
+  const wi = weekdayIndex(date);
+  const out = [];
+  for (const g of goals) {
+    if (g.status !== 'active' || key < g.created) continue;
+    for (const s of g.steps) if (s.days.includes(wi)) out.push({ goal: g, step: s });
+  }
+  return out;
+}
+
+export function isDone(goal, stepId, key) {
+  return !!goal.log?.[key]?.[stepId];
+}
+
+/**
+ * Wochenquote eines Ziels: geplant/erledigt in der Woche ab Montag weekKey,
+ * bis einschließlich uptoKey (für die laufende Woche: heute).
+ */
+export function weekQuota(goal, weekKey, uptoKey) {
+  let planned = 0, done = 0;
+  const monday = fromKey(weekKey);
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(monday, i);
+    const k = toKey(d);
+    if (k < goal.created || (uptoKey && k > uptoKey)) continue;
+    for (const s of goal.steps) {
+      if (!s.days.includes(i)) continue;
+      planned++;
+      if (isDone(goal, s.id, k)) done++;
+    }
+  }
+  return { planned, done };
+}
+
+/** War der letzte geplante Termin dieses Schritts vor heute verpasst? → „nie zweimal hintereinander“. */
+export function missedLastTime(goal, step, todayDate) {
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(todayDate, -i);
+    const k = toKey(d);
+    if (k < goal.created) return false;
+    if (step.days.includes(weekdayIndex(d))) return !isDone(goal, step.id, k);
+  }
+  return false;
+}
+
+/** Wochen in Folge, in denen mindestens die Hälfte der Schritte geschafft wurde (ohne laufende Woche). */
+export function goodWeeksInRow(goal, todayDate) {
+  let n = 0;
+  let monday = addDays(mondayOf(todayDate), -7);
+  while (toKey(addDays(monday, 6)) >= goal.created) {
+    const q = weekQuota(goal, toKey(monday));
+    if (!q.planned || q.done / q.planned < 0.5) break;
+    n++;
+    monday = addDays(monday, -7);
+  }
+  return n;
+}
+
+// ---------- Check-in ----------
+
+/** Aktive Ziele, die für die Woche weekKey noch keinen Rückblick haben (und vor dieser Woche angelegt wurden). */
+export function goalsNeedingReview(goals, weekKey) {
+  return goals.filter((g) => g.status === 'active' && g.created < weekKey && !g.reviews?.some((r) => r.weekKey === weekKey));
+}
+
+/** Kurzes, ehrliches Feedback zur Wochenquote. */
+export function quotaFeedback({ planned, done }) {
+  if (!planned) return 'Letzte Woche war nichts geplant.';
+  const r = done / planned;
+  if (r >= 0.85) return `${done} von ${planned} – stark. Nicht erhöhen, bevor es sich leicht anfühlt.`;
+  if (r >= 0.5) return `${done} von ${planned} – solide. Was hat an den verpassten Tagen gefehlt?`;
+  if (r > 0) return `${done} von ${planned}. Plan ist zu groß oder der Auslöser passt nicht – lieber kleiner machen als aufgeben.`;
+  return `0 von ${planned}. Kein Drama – mach die Mindestversion zum Plan und starte neu. Montag ist ein guter Neuanfang.`;
+}
+
+// ---------- Formulierungen und Leitplanken ----------
+
+const AVOID = /\b(nicht mehr|weniger|aufhören|aufhoeren|keine?n?|nie wieder|vermeiden|verzichten|stoppen|abgewöhnen)\b/i;
+
+/** Vermeidungsziel? → Hinweis, es als Annäherungsziel zu formulieren. */
+export function isAvoidanceGoal(text) {
+  return AVOID.test(text || '');
+}
+
+const INVEST = /\b(aktie|aktien|etf|etfs|krypto|bitcoin|btc|invest\w*|trading|traden|fonds|anlage\w*|rendite|dividende\w*)\b/i;
+
+/** Hinweise und Warnungen für ein Ziel-Entwurf. Gibt [{ level, text }] zurück. */
+export function guardrails(draft, todayKey) {
+  const out = [];
+  const text = `${draft.title || ''} ${draft.why || ''}`;
+  if (draft.area === 'finanzen' && INVEST.test(text)) {
+    out.push({ level: 'info', text: 'BestformCoach hilft beim Sparen, Budget und Schuldenabbau – aber gibt keine Anlage- oder Produktempfehlungen (Aktien, ETFs, Krypto). Dafür eine unabhängige Beratung, z. B. die Verbraucherzentrale.' });
+  }
+  if (draft.type === 'target' && /^kg$/i.test((draft.unit || '').trim())) {
+    const s = Number(draft.start), t = Number(draft.target);
+    if (t < s) {
+      const weeks = weeksUntil(todayKey, draft.deadline);
+      const rate = weeks ? (s - t) / weeks : null;
+      if (rate && rate > 1) {
+        const safe = Math.ceil((s - t) / 0.75);
+        out.push({ level: 'warn', text: `Das wären ${fmtNum(Math.round(rate * 10) / 10)} kg pro Woche. Gesund und nachhaltig sind 0,5–1 kg. Plane eher ${safe} Wochen ein.` });
+      }
+      out.push({ level: 'info', text: 'Keine Crash-Diät: genug essen, viel Eiweiß und Gemüse, Bewegung. Bei Vorerkrankungen vorher ärztlich abklären.' });
+    }
+  }
+  if (draft.type === 'target' && draft.deadline && draft.deadline <= todayKey) {
+    out.push({ level: 'warn', text: 'Das Zieldatum liegt nicht in der Zukunft.' });
+  }
+  return out;
+}
+
+// ---------- Anlegen ----------
+
+/** Erstellt ein vollständiges Ziel aus einem Assistenten-Entwurf. */
+export function createGoal(draft, todayKey, uid) {
+  const steps = (draft.steps || []).filter((s) => s.action && s.days?.length).map((s) => ({
+    id: s.id || uid(), anchor: s.anchor || '', action: s.action, minimum: s.minimum || '', days: [...s.days].sort((a, b) => a - b),
+  }));
+  const isNum = draft.type === 'target' || draft.type === 'skill';
+  return {
+    id: uid(),
+    area: draft.area,
+    type: draft.type,
+    title: draft.title.trim(),
+    why: (draft.why || '').trim(),
+    obstacle: (draft.obstacle || '').trim(),
+    unit: isNum ? (draft.unit || '').trim() : '',
+    start: isNum ? Number(draft.start) : null,
+    target: isNum ? Number(draft.target) : null,
+    deadline: draft.deadline || '',
+    status: 'active',
+    created: todayKey,
+    milestones: (draft.milestones || []).filter((m) => m.title?.trim()).map((m) => ({
+      id: m.id || uid(), title: m.title.trim(), weeks: Number(m.weeks) || 1,
+      target: m.target != null && m.target !== '' ? Number(m.target) : null, done: null,
+    })),
+    steps,
+    log: {},
+    values: isNum ? [{ date: todayKey, value: Number(draft.start) }] : [],
+    reviews: [],
+  };
+}
+
+// ---------- Migration aus Version 1 ----------
+
+/** Alte Gewohnheiten (v1) werden zu Zielen vom Typ „Gewohnheit“. */
+export function habitToGoal(h, uid) {
+  const stepId = uid();
+  const log = {};
+  for (const [k, v] of Object.entries(h.log || {})) if (v) log[k] = { [stepId]: true };
+  return {
+    id: h.id || uid(),
+    area: 'persoenlich',
+    type: 'habit',
+    title: h.name,
+    why: '',
+    obstacle: '',
+    unit: '', start: null, target: null, deadline: '',
+    status: h.archived ? 'paused' : 'active',
+    created: h.created || Object.keys(log).sort()[0] || toKey(new Date()),
+    milestones: genericHabitMilestones().map((m) => ({ ...m, id: uid(), target: null, done: null })),
+    steps: [{ id: stepId, anchor: h.trigger || '', action: h.measure ? `${h.name} (${h.measure})` : h.name, minimum: h.minimum || '', days: [0, 1, 2, 3, 4, 5, 6] }],
+    log,
+    values: [],
+    reviews: [],
+  };
+}
+
+// ---------- Hilfen ----------
+
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+export function fmtNum(v) {
+  if (v === '' || v == null || Number.isNaN(Number(v))) return '';
+  return Number(v).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+}

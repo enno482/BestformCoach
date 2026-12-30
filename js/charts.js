@@ -55,7 +55,8 @@ export function lineChart(host, points, { yMin = 0, yMax, unit = '', height = 18
     const v = yMin + ((max - yMin) * i) / ticks;
     el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: 'grid' }, svg);
     const t = el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg);
-    t.textContent = Number.isInteger(v) ? v : v.toFixed(1).replace('.', ',');
+    const r = max - yMin >= 8 ? Math.round(v) : Math.round(v * 10) / 10;
+    t.textContent = r.toLocaleString('de-DE');
   }
   const step = Math.ceil(points.length / 6);
   points.forEach((p, i) => {

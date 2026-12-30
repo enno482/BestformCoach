@@ -1,16 +1,19 @@
 // Lokale Datenhaltung (localStorage). Keine Server, keine Analytics.
-import { SEED_CHECKINS } from './plan.js';
+import { habitToGoal } from './goals.js';
 
-const KEY = 'bestform.v1';
-const VERSION = 1;
+const KEY = 'bestform.v1';   // Schlüssel bleibt, damit vorhandene Daten erhalten bleiben
+const VERSION = 2;
 
-function empty() {
+export function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+export function empty() {
   return {
     version: VERSION,
-    checkins: structuredClone(SEED_CHECKINS),
-    sessions: [],
-    habits: [],
-    learning: {},     // weekKey (Montag) -> { days: [0, 2], done: { 0: true } }
+    goals: [],
+    sessions: [],          // Trainings-Log (Sport-Modul)
+    legacyCheckins: [],    // Check-ins aus Version 1 (Schlaf/Gym/Boxen), nur noch Anzeige
   };
 }
 
@@ -25,39 +28,37 @@ export function load() {
   }
 }
 
-function migrate(s) {
-  const base = empty();
-  return {
-    version: VERSION,
-    checkins: Array.isArray(s.checkins) ? s.checkins : base.checkins,
-    sessions: Array.isArray(s.sessions) ? s.sessions : [],
-    habits: Array.isArray(s.habits) ? s.habits : [],
-    learning: s.learning && typeof s.learning === 'object' ? s.learning : {},
-  };
+/** Bringt Daten jeder Version auf den aktuellen Stand. Verliert nichts. */
+export function migrate(s) {
+  if (!s || typeof s !== 'object') return empty();
+  const out = empty();
+  out.sessions = Array.isArray(s.sessions) ? s.sessions : [];
+  if ((s.version || 1) < 2) {
+    out.goals = (Array.isArray(s.habits) ? s.habits : []).map((h) => habitToGoal(h, uid));
+    out.legacyCheckins = (Array.isArray(s.checkins) ? s.checkins : []).filter((c) => !String(c.id).startsWith('seed-'));
+  } else {
+    out.goals = Array.isArray(s.goals) ? s.goals : [];
+    out.legacyCheckins = Array.isArray(s.legacyCheckins) ? s.legacyCheckins : [];
+  }
+  return out;
 }
 
 export function save(state) {
   localStorage.setItem(KEY, JSON.stringify(state));
 }
 
-export function uid() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
-
 export function exportJson(state) {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  const d = new Date();
   a.href = URL.createObjectURL(blob);
-  a.download = `bestform-backup-${d.toISOString().slice(0, 10)}.json`;
+  a.download = `bestform-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 export async function importJson(file) {
-  const text = await file.text();
-  const parsed = JSON.parse(text);
-  if (!parsed || typeof parsed !== 'object' || !('checkins' in parsed)) {
+  const parsed = JSON.parse(await file.text());
+  if (!parsed || typeof parsed !== 'object' || !('goals' in parsed || 'checkins' in parsed || 'habits' in parsed)) {
     throw new Error('Das ist keine BestformCoach-Sicherung.');
   }
   return migrate(parsed);
