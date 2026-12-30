@@ -16,7 +16,7 @@
     import * as G from './js/goals.js';
     import * as T from './js/training.js';
     import { migrate } from './js/store.js';
-    import { TEMPLATES, AREAS, TYPES } from './js/templates.js';
+    import { TEMPLATES, AREAS, TYPES, GROUPS } from './js/templates.js';
     import { fromKey, toKey, mondayOf } from './js/dates.js';
     import { QUOTES, quoteOfDay } from './js/quotes.js';
     import { HELP } from './js/support.js';
@@ -212,6 +212,10 @@
       ok(!G.needsSupport({ ...g, reviews: [{ rating: 1 }, { rating: 3 }] }));
       ok(!G.needsSupport({ ...g, reviews: [{ rating: 1 }] }));
       ok(!G.needsSupport({ ...g, area: 'finanzen' }));
+    });
+    test('Unterkategorien: jede Gefühle-Vorlage hat eine bekannte Gruppe', () => {
+      for (const t of TEMPLATES.filter((x) => x.area === 'gefuehle')) ok(GROUPS[t.group], t.id);
+      ok(TEMPLATES.some((t) => t.group === 'impulse'));
     });
     test('Hilfe-Nummern: gültige tel-Links', () => {
       for (const l of HELP.lines) ok(/^\d{6,11}$/.test(l.tel), l.tel);

@@ -9,7 +9,7 @@ export const HELP = {
     { label: 'Nummer gegen Kummer (Kinder & Jugendliche)', tel: '116111', display: '116 111' },
   ],
   emergency: 'In akuter Gefahr: Notruf 112.',
-  disclaimer: 'BestformCoach unterstützt dich im Alltag, ersetzt aber keine Psychotherapie oder ärztliche Hilfe. Wenn Angst, Traurigkeit oder Grübeln über Wochen bleiben oder dich stark einschränken, ist eine Hausärztin oder Psychotherapeutin der richtige nächste Schritt.',
+  disclaimer: 'BestformCoach unterstützt dich im Alltag, ersetzt aber keine Psychotherapie oder ärztliche Hilfe. Wenn Angst, Traurigkeit oder Grübeln über Wochen bleiben oder dich stark einschränken, ist eine Hausärztin oder Psychotherapeutin der richtige nächste Schritt. Wenn du trotz Nachteilen nicht von etwas loskommst (z. B. Pornos, Social Media, Glücksspiel, Kaufen), helfen Suchtberatungsstellen – kostenlos, vertraulich und ohne Vorwurf.',
 };
 
 /** Kurze, alltagstaugliche Übungen für akute Momente. */
@@ -29,5 +29,9 @@ export const TOOLBOX = [
   {
     title: 'Die Welle reiten',
     text: 'Starke Gefühle steigen an, erreichen einen Gipfel und flauen ab – meist innerhalb von Minuten. Nichts tun müssen, nur atmen und abwarten.',
+  },
+  {
+    title: 'Drang aussurfen',
+    text: 'Ob Handy, Essen oder Lust: Ein Drang fühlt sich dringend an, ist aber nach 10–20 Minuten meist deutlich schwächer. Beobachte ihn wie eine Welle, ohne ihm zu folgen – steh auf, wechsle den Raum, beweg dich.',
   },
 ];

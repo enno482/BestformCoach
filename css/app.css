@@ -399,3 +399,5 @@ details > summary { cursor: pointer; color: var(--text-2); }
   .check input:checked { background: Highlight; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tpl-group { font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--text-2); font-weight: 650; margin: .9rem 0 .1rem; }
+.tpl-group + .tpl-list { margin-bottom: .4rem; }

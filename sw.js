@@ -1,5 +1,5 @@
 // Offline-Cache für die App-Hülle. Bei Änderungen an Dateien VERSION erhöhen.
-const VERSION = 'bestform-v3';
+const VERSION = 'bestform-v4';
 const FILES = [
   './',
   './index.html',

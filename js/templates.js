@@ -13,6 +13,14 @@ export const AREAS = {
 /** Bereiche, in denen die App Hilfe-Hinweise zeigt und Wohlbefinden statt Zufriedenheit abfragt. */
 export const EMOTIONAL_AREAS = ['gefuehle'];
 
+/** Unterkategorien innerhalb eines Bereichs, in Anzeigereihenfolge. */
+export const GROUPS = {
+  kummer: 'Kummer & Verlust',
+  angst: 'Angst & Sorgen',
+  selbst: 'Gefühle & Selbstwert',
+  impulse: 'Impulse & Selbstkontrolle',
+};
+
 export const TYPES = {
   habit: { label: 'Gewohnheit', hint: 'Etwas regelmäßig tun, z. B. 3× pro Woche trainieren' },
   target: { label: 'Zielwert', hint: 'Eine Zahl erreichen, z. B. 3.000 € gespart oder 80 kg' },
@@ -68,7 +76,7 @@ export const TEMPLATES = [
   },
   // Gefühle & Psyche – kleinschrittig, alltagsnah, ersetzt keine Therapie (Hinweise in der App)
   {
-    id: 'liebeskummer', area: 'gefuehle', type: 'habit', title: 'Liebeskummer verarbeiten',
+    id: 'liebeskummer', area: 'gefuehle', group: 'kummer', type: 'habit', title: 'Liebeskummer verarbeiten',
     why: 'Ich will wieder frei atmen und mich auf mein eigenes Leben freuen.',
     obstacle: 'Ich schaue immer wieder auf ihr/sein Profil und schreibe fast.',
     step: { anchor: 'den Drang spüre, zu schreiben oder das Profil anzuschauen', action: 'schreibe ich es stattdessen in mein Notizbuch und lege das Handy 10 min weg', minimum: 'einen Satz aufschreiben', days: [0, 1, 2, 3, 4, 5, 6] },
@@ -80,7 +88,7 @@ export const TEMPLATES = [
     ],
   },
   {
-    id: 'angst', area: 'gefuehle', type: 'project', title: 'Eine Angst Schritt für Schritt überwinden',
+    id: 'angst', area: 'gefuehle', group: 'angst', type: 'project', title: 'Eine Angst Schritt für Schritt überwinden',
     why: 'Die Angst soll nicht mehr bestimmen, was ich mich traue.',
     obstacle: 'Kurz vorher will ich die Situation absagen.',
     step: { anchor: 'nach dem Abendessen 15 min Zeit habe', action: 'übe ich die aktuelle Stufe meiner Angstleiter und bleibe, bis die Angst spürbar sinkt', minimum: '2 min üben oder die Situation genau vorstellen', days: [0, 2, 4, 6] },
@@ -93,7 +101,7 @@ export const TEMPLATES = [
     ],
   },
   {
-    id: 'gefuehle-steuern', area: 'gefuehle', type: 'habit', title: 'Gefühle besser steuern',
+    id: 'gefuehle-steuern', area: 'gefuehle', group: 'selbst', type: 'habit', title: 'Gefühle besser steuern',
     why: 'Ich will ruhig reagieren statt später etwas zu bereuen.',
     obstacle: 'Wenn ich wütend werde, ist es zu schnell zu spät.',
     step: { anchor: 'merke, dass Wut, Stress oder Panik hochkommt', action: 'atme ich 5-mal 4 Sekunden ein und 6 Sekunden aus und benenne das Gefühl („Ich bin gerade …“)', minimum: 'einmal tief ausatmen', days: [0, 1, 2, 3, 4, 5, 6] },
@@ -105,7 +113,7 @@ export const TEMPLATES = [
     ],
   },
   {
-    id: 'gruebeln', area: 'gefuehle', type: 'habit', title: 'Feste Sorgenzeit statt Dauergrübeln',
+    id: 'gruebeln', area: 'gefuehle', group: 'angst', type: 'habit', title: 'Feste Sorgenzeit statt Dauergrübeln',
     why: 'Ich will meinen Kopf auch mal frei haben.',
     obstacle: 'Abends im Bett fängt das Gedankenkarussell an.',
     step: { anchor: 'mir tagsüber eine Sorge kommt', action: 'notiere ich sie kurz und verschiebe sie auf meine Sorgenzeit um 17 Uhr (15 min)', minimum: 'Sorge in einem Wort notieren', days: [0, 1, 2, 3, 4, 5, 6] },
@@ -116,7 +124,7 @@ export const TEMPLATES = [
     ],
   },
   {
-    id: 'selbstwert', area: 'gefuehle', type: 'habit', title: 'Freundlicher mit mir selbst sein',
+    id: 'selbstwert', area: 'gefuehle', group: 'selbst', type: 'habit', title: 'Freundlicher mit mir selbst sein',
     why: 'Ich will mir selbst ein guter Freund sein statt mein härtester Kritiker.',
     obstacle: 'Ich sehe vor allem, was nicht geklappt hat.',
     step: { anchor: 'abends im Bett liege', action: 'schreibe ich 3 Dinge auf, die heute gut liefen, und warum', minimum: 'ein gutes Ding', days: [0, 1, 2, 3, 4, 5, 6] },
@@ -124,6 +132,45 @@ export const TEMPLATES = [
       { title: 'Jeden Abend 3 gute Dinge aufschreiben', weeks: 2 },
       { title: 'Inneren Kritiker bemerken: Würde ich so mit einem Freund reden?', weeks: 3 },
       { title: 'Einmal pro Woche etwas nur für mich tun', weeks: 3 },
+    ],
+  },
+  // Impulse & Selbstkontrolle: nicht moralisieren – Ziel ist, selbst zu entscheiden statt vom Impuls gesteuert zu werden
+  {
+    id: 'social-media', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Social Media bewusst nutzen',
+    why: 'Ich will selbst entscheiden, wofür ich meine Zeit und Aufmerksamkeit hergebe.',
+    obstacle: 'Ich greife automatisch zum Handy, sobald mir langweilig ist.',
+    step: { anchor: 'ich das Handy ohne bestimmten Grund in die Hand nehme', action: 'frage ich mich „Wofür?“ – ohne klare Antwort lege ich es wieder weg', minimum: 'einmal kurz innehalten', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Ehrlich messen: eine Woche Bildschirmzeit ansehen, Top-3-Apps und typische Auslöser notieren', weeks: 1 },
+      { title: 'Hürden einbauen: Apps vom Startbildschirm, Push-Nachrichten aus, nach Nutzung ausloggen', weeks: 1 },
+      { title: 'Zeitlimits pro App setzen, Handy nachts außerhalb des Schlafzimmers laden', weeks: 2 },
+      { title: 'Feste Social-Media-Zeiten (z. B. 2× 20 min) statt ständig zwischendurch', weeks: 3 },
+      { title: 'Die gewonnene Zeit bewusst füllen: Sport, Lesen, Freunde, ein Projekt', weeks: 3 },
+    ],
+  },
+  {
+    id: 'lust', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Lust und Pornokonsum selbst steuern',
+    why: 'Lust ist normal – aber ich will selbst entscheiden, nicht die Gewohnheit.',
+    obstacle: 'Abends allein im Bett mit dem Handy, vor allem wenn ich gestresst oder gelangweilt bin.',
+    step: { anchor: 'den Drang spüre', action: 'stehe ich auf, verlasse den Raum und lasse 15 Minuten verstreichen – der Drang flaut von selbst ab', minimum: '5 Minuten warten, Handy außer Reichweite', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Auslöser kennen: eine Woche notieren, wann der Drang kommt (Uhrzeit, Ort, Stimmung – oft Stress, Langeweile, Einsamkeit, Müdigkeit)', weeks: 1 },
+      { title: 'Gelegenheiten verringern: Handy nachts aus dem Schlafzimmer, auf Wunsch Inhaltsfilter einrichten', weeks: 1 },
+      { title: 'Drang aussurfen üben: 15 Minuten abwarten und etwas anderes tun (Bewegung, Dusche, rausgehen, jemandem schreiben)', weeks: 3 },
+      { title: 'Die Auslöser selbst angehen: gegen Stress, Langeweile oder Einsamkeit gezielt etwas Gutes einplanen', weeks: 3 },
+      { title: 'Rückblick: Ausrutscher sind Hinweise, kein Scheitern – Plan anpassen und weitermachen', weeks: 2 },
+    ],
+  },
+  {
+    id: 'impulse', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Impulsen nicht sofort nachgeben',
+    why: 'Ich will Dinge tun, weil ich sie will – nicht weil der Impuls gerade laut ist.',
+    obstacle: 'Frustessen, Spontankäufe oder „nur noch eine Runde“ zocken, wenn der Tag schlecht war.',
+    step: { anchor: 'ich den Impuls spüre (essen, kaufen, zocken …)', action: 'warte ich 10 Minuten und frage mich: Was brauche ich gerade wirklich?', minimum: '1 Minute warten und tief ausatmen', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Muster erkennen: Welcher Impuls, wann, in welcher Stimmung? Eine Woche lang notieren', weeks: 1 },
+      { title: '10-Minuten-Regel einführen: erst warten, dann entscheiden', weeks: 2 },
+      { title: 'Umgebung anpassen: Zahlungsdaten nicht speichern, keine Snacks in Reichweite, Spielzeit-Limit', weeks: 2 },
+      { title: 'Für das eigentliche Bedürfnis sorgen (Pause, Bewegung, Gespräch, Schlaf)', weeks: 3 },
     ],
   },
   // Beruf & Lernen

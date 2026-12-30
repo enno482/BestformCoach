@@ -8,7 +8,7 @@ import { WEEKDAYS_SHORT } from '../plan.js';
 import { lineChart } from '../charts.js';
 import { icon, ring } from '../icons.js';
 import { HELP, TOOLBOX } from '../support.js';
-import { EMOTIONAL_AREAS } from '../templates.js';
+import { EMOTIONAL_AREAS, GROUPS } from '../templates.js';
 
 const todayKey = () => toKey(today());
 const activeGoals = () => app.state.goals.filter((g) => g.status === 'active');
@@ -226,8 +226,7 @@ export function renderWizard() {
       ${EMOTIONAL_AREAS.includes(draft.area) ? `<p class="fb small">Hier geht es um kleine, alltagstaugliche Schritte. Die App ersetzt keine Therapie – Hilfe-Nummern findest du in jedem Ziel dieses Bereichs.</p>` : ''}
       ${draft.area ? `
         <p>Vorlage wählen <span class="muted">– oder unten selbst formulieren</span></p>
-        <div class="tpl-list">${tpls.map((t) => `<button type="button" class="tpl ${draft.templateId === t.id ? 'on' : ''}" data-tpl="${t.id}">
-          <b>${esc(t.title)}</b><small>${TYPES[t.type].label}</small></button>`).join('')}</div>
+        ${templateList(tpls)}
         <label class="block">Dein Ziel in eigenen Worten
           <input id="w-title" required maxlength="80" value="${esc(draft.title)}" placeholder="z. B. Fit für den Sommer, Notgroschen, Prüfung bestehen"></label>
         <div id="w-avoid">${avoidHint(draft.title)}</div>` : ''}`;
@@ -270,6 +269,18 @@ export function renderWizard() {
 
   app.main.innerHTML = `${head}<form id="wiz" class="card" novalidate>${body}${nav(step === 4 ? 'Ziel starten' : 'Weiter')}</form>`;
   bindWizard(step);
+}
+
+/** Vorlagen, nach Unterkategorie gegliedert, wenn der Bereich welche hat. */
+function templateList(tpls) {
+  const btn = (t) => `<button type="button" class="tpl ${draft.templateId === t.id ? 'on' : ''}" data-tpl="${t.id}">
+    <b>${esc(t.title)}</b><small>${TYPES[t.type].label}</small></button>`;
+  if (!tpls.some((t) => t.group)) return `<div class="tpl-list">${tpls.map(btn).join('')}</div>`;
+  return Object.entries(GROUPS)
+    .map(([k, label]) => [label, tpls.filter((t) => t.group === k)])
+    .filter(([, list]) => list.length)
+    .map(([label, list]) => `<p class="tpl-group">${esc(label)}</p><div class="tpl-list">${list.map(btn).join('')}</div>`)
+    .join('');
 }
 
 function avoidHint(title) {
