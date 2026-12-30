@@ -30,6 +30,7 @@ export const TYPES = {
 
 /**
  * step: der erste Wochenschritt als Wenn-dann-Plan.
+ * step.mode: 'days' (feste Tage, Standard), 'flex' (perWeek-mal pro Woche, egal wann) oder 'trigger' (wenn der Auslöser eintritt; Zähler statt Haken).
  * milestones: nur für habit/project; bei target/skill rechnet die App Etappen aus Start- und Zielwert.
  */
 export const TEMPLATES = [
@@ -38,7 +39,7 @@ export const TEMPLATES = [
     id: 'training', area: 'gesundheit', type: 'habit', title: 'Regelmäßig trainieren',
     why: 'Mehr Energie und ein Körper, auf den ich mich verlassen kann.',
     obstacle: 'Nach einem langen Tag fehlt mir die Lust.',
-    step: { anchor: 'nach der Arbeit/Schule nach Hause komme', action: 'ziehe ich sofort die Sportsachen an und trainiere 30 min', minimum: '10 min Bewegung', days: [0, 2, 4] },
+    step: { mode: 'flex', perWeek: 3, anchor: 'nach der Arbeit/Schule nach Hause komme', action: 'ziehe ich sofort die Sportsachen an und trainiere 30 min', minimum: '10 min Bewegung', days: [0, 2, 4] },
     milestones: [
       { title: 'Einstieg: an den geplanten Tagen erscheinen – Mindestversion zählt', weeks: 2 },
       { title: 'Volle Einheiten an den geplanten Tagen', weeks: 4 },
@@ -60,7 +61,7 @@ export const TEMPLATES = [
     id: 'abnehmen', area: 'gesundheit', type: 'target', title: 'Gesund abnehmen', unit: 'kg',
     why: 'Ich will mich in meinem Körper wohler fühlen.',
     obstacle: 'Abends snacke ich aus Langeweile.',
-    step: { anchor: 'ich abends Lust auf Snacks bekomme', action: 'trinke ich ein Glas Wasser und esse Obst oder Quark', minimum: 'ein Glas Wasser', days: [0, 1, 2, 3, 4, 5, 6] },
+    step: { mode: 'trigger', anchor: 'ich abends Lust auf Snacks bekomme', action: 'trinke ich ein Glas Wasser und esse Obst oder Quark', minimum: 'ein Glas Wasser', days: [0, 1, 2, 3, 4, 5, 6] },
   },
   {
     id: 'laufen', area: 'gesundheit', type: 'skill', title: '5 km am Stück laufen', unit: 'km', start: 1, target: 5,
@@ -79,7 +80,7 @@ export const TEMPLATES = [
     id: 'liebeskummer', area: 'gefuehle', group: 'kummer', type: 'habit', title: 'Liebeskummer verarbeiten',
     why: 'Ich will wieder frei atmen und mich auf mein eigenes Leben freuen.',
     obstacle: 'Ich schaue immer wieder auf ihr/sein Profil und schreibe fast.',
-    step: { anchor: 'den Drang spüre, zu schreiben oder das Profil anzuschauen', action: 'schreibe ich es stattdessen in mein Notizbuch und lege das Handy 10 min weg', minimum: 'einen Satz aufschreiben', days: [0, 1, 2, 3, 4, 5, 6] },
+    step: { mode: 'trigger', anchor: 'den Drang spüre, zu schreiben oder das Profil anzuschauen', action: 'schreibe ich es stattdessen in mein Notizbuch und lege das Handy 10 min weg', minimum: 'einen Satz aufschreiben', days: [0, 1, 2, 3, 4, 5, 6] },
     milestones: [
       { title: 'Kontaktpause einrichten: Chat archivieren, Profile stummschalten, Fotos aus dem Blick', weeks: 1 },
       { title: 'Gefühle zulassen: täglich 10 min aufschreiben, was weh tut – ohne zu bewerten', weeks: 2 },
@@ -104,7 +105,7 @@ export const TEMPLATES = [
     id: 'gefuehle-steuern', area: 'gefuehle', group: 'selbst', type: 'habit', title: 'Gefühle besser steuern',
     why: 'Ich will ruhig reagieren statt später etwas zu bereuen.',
     obstacle: 'Wenn ich wütend werde, ist es zu schnell zu spät.',
-    step: { anchor: 'merke, dass Wut, Stress oder Panik hochkommt', action: 'atme ich 5-mal 4 Sekunden ein und 6 Sekunden aus und benenne das Gefühl („Ich bin gerade …“)', minimum: 'einmal tief ausatmen', days: [0, 1, 2, 3, 4, 5, 6] },
+    step: { mode: 'trigger', anchor: 'merke, dass Wut, Stress oder Panik hochkommt', action: 'atme ich 5-mal 4 Sekunden ein und 6 Sekunden aus und benenne das Gefühl („Ich bin gerade …“)', minimum: 'einmal tief ausatmen', days: [0, 1, 2, 3, 4, 5, 6] },
     milestones: [
       { title: 'Beobachten: abends 2 min notieren – welches Gefühl, welcher Auslöser, wie stark (0–10)?', weeks: 1 },
       { title: 'Pause-Technik (Atmen + Benennen) in mindestens 3 Situationen anwenden', weeks: 2 },
@@ -116,7 +117,7 @@ export const TEMPLATES = [
     id: 'gruebeln', area: 'gefuehle', group: 'angst', type: 'habit', title: 'Feste Sorgenzeit statt Dauergrübeln',
     why: 'Ich will meinen Kopf auch mal frei haben.',
     obstacle: 'Abends im Bett fängt das Gedankenkarussell an.',
-    step: { anchor: 'mir tagsüber eine Sorge kommt', action: 'notiere ich sie kurz und verschiebe sie auf meine Sorgenzeit um 17 Uhr (15 min)', minimum: 'Sorge in einem Wort notieren', days: [0, 1, 2, 3, 4, 5, 6] },
+    step: { mode: 'trigger', anchor: 'mir tagsüber eine Sorge kommt', action: 'notiere ich sie kurz und verschiebe sie auf meine Sorgenzeit um 17 Uhr (15 min)', minimum: 'Sorge in einem Wort notieren', days: [0, 1, 2, 3, 4, 5, 6] },
     milestones: [
       { title: 'Sorgenzeit festlegen (fester Ort, 15 min) und Sorgen tagsüber notieren', weeks: 1 },
       { title: 'In der Sorgenzeit: lösbar? → nächster Schritt. Nicht lösbar? → bewusst loslassen', weeks: 3 },
@@ -139,7 +140,7 @@ export const TEMPLATES = [
     id: 'social-media', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Social Media bewusst nutzen',
     why: 'Ich will selbst entscheiden, wofür ich meine Zeit und Aufmerksamkeit hergebe.',
     obstacle: 'Ich greife automatisch zum Handy, sobald mir langweilig ist.',
-    step: { anchor: 'ich das Handy ohne bestimmten Grund in die Hand nehme', action: 'frage ich mich „Wofür?“ – ohne klare Antwort lege ich es wieder weg', minimum: 'einmal kurz innehalten', days: [0, 1, 2, 3, 4, 5, 6] },
+    step: { mode: 'trigger', anchor: 'ich das Handy ohne bestimmten Grund in die Hand nehme', action: 'frage ich mich „Wofür?“ – ohne klare Antwort lege ich es wieder weg', minimum: 'einmal kurz innehalten', days: [0, 1, 2, 3, 4, 5, 6] },
     milestones: [
       { title: 'Ehrlich messen: eine Woche Bildschirmzeit ansehen, Top-3-Apps und typische Auslöser notieren', weeks: 1 },
       { title: 'Hürden einbauen: Apps vom Startbildschirm, Push-Nachrichten aus, nach Nutzung ausloggen', weeks: 1 },
@@ -152,7 +153,7 @@ export const TEMPLATES = [
     id: 'lust', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Lust und Pornokonsum selbst steuern',
     why: 'Lust ist normal – aber ich will selbst entscheiden, nicht die Gewohnheit.',
     obstacle: 'Abends allein im Bett mit dem Handy, vor allem wenn ich gestresst oder gelangweilt bin.',
-    step: { anchor: 'den Drang spüre', action: 'stehe ich auf, verlasse den Raum und lasse 15 Minuten verstreichen – der Drang flaut von selbst ab', minimum: '5 Minuten warten, Handy außer Reichweite', days: [0, 1, 2, 3, 4, 5, 6] },
+    step: { mode: 'trigger', anchor: 'den Drang spüre', action: 'stehe ich auf, verlasse den Raum und lasse 15 Minuten verstreichen – der Drang flaut von selbst ab', minimum: '5 Minuten warten, Handy außer Reichweite', days: [0, 1, 2, 3, 4, 5, 6] },
     milestones: [
       { title: 'Auslöser kennen: eine Woche notieren, wann der Drang kommt (Uhrzeit, Ort, Stimmung – oft Stress, Langeweile, Einsamkeit, Müdigkeit)', weeks: 1 },
       { title: 'Gelegenheiten verringern: Handy nachts aus dem Schlafzimmer, auf Wunsch Inhaltsfilter einrichten', weeks: 1 },
@@ -165,7 +166,7 @@ export const TEMPLATES = [
     id: 'impulse', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Impulsen nicht sofort nachgeben',
     why: 'Ich will Dinge tun, weil ich sie will – nicht weil der Impuls gerade laut ist.',
     obstacle: 'Frustessen, Spontankäufe oder „nur noch eine Runde“ zocken, wenn der Tag schlecht war.',
-    step: { anchor: 'ich den Impuls spüre (essen, kaufen, zocken …)', action: 'warte ich 10 Minuten und frage mich: Was brauche ich gerade wirklich?', minimum: '1 Minute warten und tief ausatmen', days: [0, 1, 2, 3, 4, 5, 6] },
+    step: { mode: 'trigger', anchor: 'ich den Impuls spüre (essen, kaufen, zocken …)', action: 'warte ich 10 Minuten und frage mich: Was brauche ich gerade wirklich?', minimum: '1 Minute warten und tief ausatmen', days: [0, 1, 2, 3, 4, 5, 6] },
     milestones: [
       { title: 'Muster erkennen: Welcher Impuls, wann, in welcher Stimmung? Eine Woche lang notieren', weeks: 1 },
       { title: '10-Minuten-Regel einführen: erst warten, dann entscheiden', weeks: 2 },
@@ -222,7 +223,7 @@ export const TEMPLATES = [
     id: 'schulden', area: 'finanzen', type: 'target', title: 'Schulden abbauen', unit: '€',
     why: 'Ich will finanziell frei sein.',
     obstacle: 'Spontankäufe machen den Plan kaputt.',
-    step: { anchor: 'ich etwas über 30 € kaufen will', action: 'warte ich 48 Stunden, bevor ich kaufe', minimum: 'Kauf auf eine Merkliste setzen', days: [0, 1, 2, 3, 4, 5, 6] },
+    step: { mode: 'trigger', anchor: 'ich etwas über 30 € kaufen will', action: 'warte ich 48 Stunden, bevor ich kaufe', minimum: 'Kauf auf eine Merkliste setzen', days: [0, 1, 2, 3, 4, 5, 6] },
   },
   {
     id: 'budget', area: 'finanzen', type: 'habit', title: 'Überblick über meine Ausgaben',

@@ -229,6 +229,48 @@
       ok(week.size > 5, 'zu wenig Abwechslung');
     });
 
+    // ---------- Schrittarten ----------
+    test('Doppeltes „ich“ und „dann“ werden entfernt', () => {
+      eq(G.cleanAnchor('ich morgens Kaffee trinke'), 'morgens Kaffee trinke');
+      eq(G.cleanAnchor('Wenn ich nach Hause komme'), 'nach Hause komme');
+      eq(G.cleanAction('dann gehe ich spazieren'), 'gehe ich spazieren');
+      eq(G.cleanAnchor('ichbezogen bleiben'), 'ichbezogen bleiben');
+    });
+    test('normalizeStep: Art, Tage, Häufigkeit', () => {
+      const f = G.normalizeStep({ mode: 'flex', perWeek: 9, action: 'x', days: [2, 0] }, uid);
+      eq([f.mode, f.perWeek, f.days], ['flex', 7, []]);
+      const d = G.normalizeStep({ action: 'x', days: [4, 0] }, uid);
+      eq([d.mode, d.days, d.perWeek], ['days', [0, 4], null]);
+    });
+    test('Flexibel: x-mal pro Woche, egal an welchen Tagen', () => {
+      const g = { status: 'active', created: '2026-12-21', steps: [{ id: 's', mode: 'flex', perWeek: 3, days: [] }],
+        log: { '2026-12-22': { s: true }, '2026-12-26': { s: true } } };
+      eq(G.weekQuota(g, '2026-12-21'), { planned: 3, done: 2 });
+      eq(G.stepsOn([g], fromKey('2026-12-27')).length, 1);           // Soll noch offen → angeboten
+      g.log['2026-12-27'] = { s: true };
+      eq(G.weekQuota(g, '2026-12-21'), { planned: 3, done: 3 });
+      ok(!G.missedLastTime(g, g.steps[0], fromKey('2026-12-28')));
+    });
+    test('Flexibel: Startwoche anteilig', () => {
+      const g = { created: '2026-12-26', steps: [{ id: 's', mode: 'flex', perWeek: 7 }] }; // Samstag → 2 Tage übrig
+      eq(G.flexPlanned(g, g.steps[0], '2026-12-21'), 2);
+    });
+    test('Auslöser: kein Wochensoll, keine „ausgefallen“-Warnung, Zähler und Feedback', () => {
+      const g = { status: 'active', created: '2026-12-21', steps: [{ id: 't', mode: 'trigger', anchor: 'den Drang spüre', days: [] }],
+        log: {}, triggers: { '2026-12-22': { t: { ok: 2, slip: 1 } }, '2026-12-24': { t: { ok: 1, slip: 0 } } } };
+      eq(G.weekQuota(g, '2026-12-21'), { planned: 0, done: 0 });
+      eq(G.stepsOn([g], fromKey('2026-12-23')).length, 0);
+      eq(G.triggerSteps([g], fromKey('2026-12-23')).length, 1);
+      ok(!G.missedLastTime(g, g.steps[0], fromKey('2026-12-25')));
+      eq(G.triggerStats(g, '2026-12-21', '2026-12-27'), { ok: 3, slip: 1 });
+      ok(G.triggerFeedback({ ok: 3, slip: 1 }).includes('3 von 4'));
+      ok(G.triggerFeedback({ ok: 0, slip: 2 }).includes('kein Scheitern'));
+    });
+    test('Vorlagen: Auslöser-Schritte haben einen Auslöser', () => {
+      for (const t of TEMPLATES) if (t.step.mode === 'trigger') ok(t.step.anchor, t.id);
+      ok(TEMPLATES.find((t) => t.id === 'lust').step.mode === 'trigger');
+    });
+
     // ---------- Training ----------
     test('Training: bester Satz und Verlauf über Einheiten', () => {
       eq(T.bestSet([{ w: 100, r: 8 }, { w: 100, r: 9 }, { w: 90, r: 12 }]), { w: 100, r: 9 });

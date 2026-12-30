@@ -3,7 +3,7 @@ import { app, commit, esc, num, parseNum, toast, params, $, $$, goalById } from 
 import { AREAS, TYPES, TEMPLATES } from '../templates.js';
 import * as G from '../goals.js';
 import { uid } from '../store.js';
-import { toKey, today, mondayOf, fmtDate } from '../dates.js';
+import { toKey, fromKey, addDays, today, mondayOf, fmtDate } from '../dates.js';
 import { WEEKDAYS_SHORT } from '../plan.js';
 import { lineChart } from '../charts.js';
 import { icon, ring } from '../icons.js';
@@ -55,8 +55,22 @@ export function progressBar(ratio, label = '') {
 }
 
 export function ifThen(step) {
-  return `<b>Wenn</b> ich ${esc(step.anchor || '…')}, <b>dann</b> ${esc(step.action)}`;
+  return `<b>Wenn</b> ich ${esc(G.cleanAnchor(step.anchor) || '…')}, <b>dann</b> ${esc(G.cleanAction(step.action))}`;
 }
+
+/** Wann gilt ein Schritt? „Mo, Mi, Fr“ / „3× pro Woche, wann es passt“ / „immer, wenn es passiert“. */
+export function stepWhen(step) {
+  const mode = G.stepMode(step);
+  if (mode === 'flex') return `${step.perWeek || 3}× pro Woche, wann es passt`;
+  if (mode === 'trigger') return 'immer, wenn es passiert';
+  return daysLabel(step.days);
+}
+
+const MODES = [
+  ['days', 'Feste Tage'],
+  ['flex', 'x-mal pro Woche'],
+  ['trigger', 'Wenn es passiert'],
+];
 
 export function daysLabel(days) {
   if (days.length === 7) return 'täglich';
@@ -71,9 +85,14 @@ function stepsEditor(steps) {
       <label class="block">Wenn ich … <input data-f="anchor" value="${esc(s.anchor)}" placeholder="nach dem Mittagessen am Schreibtisch sitze"></label>
       <label class="block">dann … <input data-f="action" value="${esc(s.action)}" placeholder="lerne ich 20 min, Handy im anderen Raum"></label>
       <label class="block">Mindestversion für schlechte Tage <input data-f="minimum" value="${esc(s.minimum)}" placeholder="5 min"></label>
-      <div class="daypick" role="group" aria-label="Tage">
+      <div class="seg mode" role="radiogroup" aria-label="Wann?">${MODES.map(([k, l]) => `<label><input type="radio" name="mode-${i}" data-mode="${k}" ${G.stepMode(s) === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+      ${G.stepMode(s) === 'days' ? `<div class="daypick" role="group" aria-label="Tage">
         ${WEEKDAYS_SHORT.map((d, di) => `<label><input type="checkbox" data-day="${di}" ${s.days?.includes(di) ? 'checked' : ''}><span>${d}</span></label>`).join('')}
-      </div>
+      </div>` : ''}
+      ${G.stepMode(s) === 'flex' ? `<label class="block">Wie oft pro Woche?
+        <select data-f="perWeek">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}" ${Number(s.perWeek || 3) === n ? 'selected' : ''}>${n}×</option>`).join('')}</select></label>
+        <p class="muted small">Du hakst ab, wann es in deinen Alltag passt – gut bei Schichtarbeit oder wechselnden Wochen.</p>` : ''}
+      ${G.stepMode(s) === 'trigger' ? '<p class="muted small">Kein fester Termin: Unter „Heute“ trägst du ein, wenn der Moment kam – und ob du nach Plan gehandelt hast. Gut für Drang, Wut, Angst oder Grübeln.</p>' : ''}
       ${steps.length > 1 ? `<button type="button" class="btn small ghost" data-rmstep="${i}">Schritt entfernen</button>` : ''}
     </fieldset>`).join('');
   return `<div id="steps">${rows}</div>
@@ -87,8 +106,18 @@ function readSteps() {
     anchor: fs.querySelector('[data-f="anchor"]').value.trim(),
     action: fs.querySelector('[data-f="action"]').value.trim(),
     minimum: fs.querySelector('[data-f="minimum"]').value.trim(),
+    mode: fs.querySelector('[data-mode]:checked')?.dataset.mode || 'days',
     days: [...fs.querySelectorAll('[data-day]:checked')].map((c) => Number(c.dataset.day)),
+    perWeek: Number(fs.querySelector('[data-f="perWeek"]')?.value) || 3,
   }));
+}
+
+/** Fehlertext, wenn ein Schritt unvollständig ist – sonst ''. */
+function stepsError(steps) {
+  if (!steps.some((s) => s.action)) return 'Beschreibe mindestens einen Schritt („dann …“).';
+  if (steps.some((s) => s.action && G.stepMode(s) === 'days' && !s.days.length)) return 'Wähle für jeden Schritt mit festen Tagen mindestens einen Tag.';
+  if (steps.some((s) => s.action && G.stepMode(s) === 'trigger' && !s.anchor)) return 'Bei „Wenn es passiert“ braucht es den Auslöser („Wenn ich …“).';
+  return '';
 }
 
 function milestonesEditor(ms, numeric, unit) {
@@ -165,8 +194,10 @@ export function goalCard(g, weekKey) {
   const line1 = isNum
     ? `${G.fmtNum(G.currentValue(g))} von ${G.fmtNum(g.target)} ${esc(g.unit)}${p ? ` · ${paceText(p, g.unit)}` : ''}`
     : cur ? `Jetzt: ${esc(cur.title)}` : 'Alle Etappen geschafft';
+  const tr = g.steps.some((s) => G.stepMode(s) === 'trigger') ? G.triggerStats(g, weekKey, toKey(addDays(fromKey(weekKey), 6))) : null;
   const line2 = g.status === 'paused' ? 'pausiert'
-    : q.planned ? `Diese Woche ${q.done} von ${q.planned}` : '';
+    : [q.planned ? `Diese Woche ${q.done} von ${q.planned}` : '', tr && tr.ok + tr.slip ? `${tr.ok} von ${tr.ok + tr.slip} Momenten nach Plan` : '']
+      .filter(Boolean).join(' · ');
   return `<a class="card goal-card" href="#ziel?id=${g.id}" ${areaStyle(g.area)}>
     ${areaIcon(g.area)}
     <span class="gc-main"><b>${esc(g.title)}</b><small>${line1}</small>${line2 ? `<small>${line2}</small>` : ''}</span>
@@ -330,8 +361,7 @@ function validate(step) {
     if (draft.deadline && draft.deadline <= todayKey()) return 'Das Zieldatum muss in der Zukunft liegen.';
   }
   if (step === 3) {
-    if (!draft.steps.some((s) => s.action)) return 'Beschreibe mindestens einen Schritt („dann …“).';
-    if (draft.steps.some((s) => s.action && !s.days.length)) return 'Wähle für jeden Schritt mindestens einen Tag.';
+    if (stepsError(draft.steps)) return stepsError(draft.steps);
   }
   if (step === 4 && !draft.milestones.some((m) => m.title)) return 'Mindestens eine Etappe.';
   return '';
@@ -379,6 +409,7 @@ function bindWizard(step) {
 }
 
 function bindStepsEditor(get, set, rerender) {
+  $$('[data-mode]').forEach((r) => r.addEventListener('change', () => { set(readSteps()); rerender(); }));
   $('#addstep')?.addEventListener('click', () => {
     const s = readSteps();
     s.push({ anchor: '', action: '', minimum: '', days: [] });
@@ -454,14 +485,14 @@ export function renderGoal() {
 
     <section class="card">
       <h2>Wochenplan</h2>
-      <ul class="plain">${g.steps.map((s) => `<li><p>${ifThen(s)}</p><p class="muted small">${daysLabel(s.days)}${s.minimum ? ` · Mindestens: ${esc(s.minimum)}` : ''}</p></li>`).join('')}</ul>
+      <ul class="plain">${g.steps.map((s) => `<li><p>${ifThen(s)}</p><p class="muted small">${stepWhen(s)}${s.minimum ? ` · Mindestens: ${esc(s.minimum)}` : ''}</p></li>`).join('')}</ul>
       ${g.obstacle ? `<p class="small"><span class="muted">Hindernis:</span> ${esc(g.obstacle)}</p>` : ''}
     </section>
     ${emotional ? toolboxCard() + helpCard() : ''}
 
     ${g.reviews?.length ? `<details class="card"><summary>Wochenrückblicke (${g.reviews.length})</summary>
       <ul class="plain">${[...g.reviews].reverse().map((r) => `<li><b>${fmtDate(r.date, true)}</b> · ${'★'.repeat(r.rating || 0)}${'☆'.repeat(5 - (r.rating || 0))}
-        ${r.quota ? ` · ${r.quota.done}/${r.quota.planned}` : ''}${r.note ? `<br><span class="small">${esc(r.note)}</span>` : ''}${r.next ? `<br><span class="small muted">Nächster Schritt: ${esc(r.next)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
+        ${r.quota?.planned ? ` · ${r.quota.done}/${r.quota.planned}` : ''}${r.moments?.ok + r.moments?.slip ? ` · ${r.moments.ok}/${r.moments.ok + r.moments.slip} Momente nach Plan` : ''}${r.note ? `<br><span class="small">${esc(r.note)}</span>` : ''}${r.next ? `<br><span class="small muted">Nächster Schritt: ${esc(r.next)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
 
     <div class="row wrap">
       <button class="btn" id="g-edit">Bearbeiten</button>
@@ -588,10 +619,10 @@ function renderEdit(g) {
     if (!e.title) { toast('Das Ziel braucht einen Namen'); return; }
     if (isNum && e.target === '') { toast('Zielwert fehlt'); return; }
     const steps = e.steps.filter((s) => s.action);
-    if (!steps.length || steps.some((s) => !s.days.length)) { toast('Jeder Schritt braucht ein „dann …“ und mindestens einen Tag'); return; }
+    if (stepsError(steps)) { toast(stepsError(steps)); return; }
     Object.assign(g, {
       title: e.title, why: e.why, obstacle: e.obstacle, unit: e.unit, target: e.target, deadline: e.deadline,
-      steps: steps.map((s) => ({ ...s, id: s.id || uid(), days: s.days.sort((a, b) => a - b) })),
+      steps: steps.map((s) => G.normalizeStep(s, uid)),
       milestones: e.milestones.filter((m) => m.title).map((m) => ({ id: m.id || uid(), done: m.done || null, ...m })),
     });
     commit();

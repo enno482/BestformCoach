@@ -125,12 +125,71 @@ export function targetReached(goal) {
 export function stepsOn(goals, date) {
   const key = toKey(date);
   const wi = weekdayIndex(date);
+  const weekKey = toKey(mondayOf(date));
   const out = [];
   for (const g of goals) {
     if (g.status !== 'active' || key < g.created) continue;
-    for (const s of g.steps) if (s.days.includes(wi)) out.push({ goal: g, step: s });
+    for (const s of g.steps) {
+      const mode = stepMode(s);
+      if (mode === 'days' && s.days.includes(wi)) out.push({ goal: g, step: s });
+      // flexibel: jeden Tag anbieten, solange das Wochensoll offen ist (oder heute schon abgehakt)
+      if (mode === 'flex' && (isDone(g, s.id, key) || flexCount(g, s, weekKey) < flexPlanned(g, s, weekKey))) out.push({ goal: g, step: s });
+    }
   }
   return out;
+}
+
+/** Schrittart: 'days' (feste Tage), 'flex' (x-mal pro Woche, egal wann), 'trigger' (wenn es passiert). */
+export function stepMode(step) {
+  return step.mode === 'flex' || step.mode === 'trigger' ? step.mode : 'days';
+}
+
+/** Auslöser-Schritte aktiver Ziele (für die Heute-Ansicht). */
+export function triggerSteps(goals, date) {
+  const key = toKey(date);
+  return goals.filter((g) => g.status === 'active' && key >= g.created)
+    .flatMap((g) => g.steps.filter((s) => stepMode(s) === 'trigger').map((s) => ({ goal: g, step: s })));
+}
+
+/** Wie oft wurde ein flexibler Schritt in der Woche ab weekKey erledigt? */
+export function flexCount(goal, step, weekKey) {
+  let n = 0;
+  for (let i = 0; i < 7; i++) if (isDone(goal, step.id, toKey(addDays(fromKey(weekKey), i)))) n++;
+  return n;
+}
+
+/** Wochensoll eines flexiblen Schritts – in der Startwoche anteilig, aber nie mehr als die verbleibenden Tage. */
+export function flexPlanned(goal, step, weekKey) {
+  const per = Math.max(1, Math.min(7, Number(step.perWeek) || 3));
+  if (goal.created <= weekKey) return per;
+  const daysLeft = 7 - weekdayIndex(fromKey(goal.created));
+  return Math.max(1, Math.min(per, Math.round(per * daysLeft / 7)));
+}
+
+/** Auslöser-Einträge eines Tages: { ok, slip }. */
+export function triggerDay(goal, stepId, key) {
+  const t = goal.triggers?.[key]?.[stepId];
+  return { ok: t?.ok || 0, slip: t?.slip || 0 };
+}
+
+/** Auslöser-Einträge eines Ziels im Zeitraum [fromKey, toKey]. */
+export function triggerStats(goal, fromKeyStr, toKeyStr) {
+  let ok = 0, slip = 0;
+  for (const [k, day] of Object.entries(goal.triggers || {})) {
+    if (k < fromKeyStr || k > toKeyStr) continue;
+    for (const v of Object.values(day)) { ok += v.ok || 0; slip += v.slip || 0; }
+  }
+  return { ok, slip };
+}
+
+/** Ehrliches, wertfreies Feedback zu Auslöser-Momenten. */
+export function triggerFeedback({ ok, slip }) {
+  const n = ok + slip;
+  if (!n) return 'Keine Momente eingetragen. Ruhige Woche – oder vergessen? Beides ist okay.';
+  if (!slip) return `${ok}× den Plan genutzt, kein Mal nachgegeben – stark.`;
+  if (ok >= slip) return `${ok} von ${n} Momenten nach Plan. Mindestens die Hälfte – das ist echter Fortschritt.`;
+  if (ok) return `${ok} von ${n} Momenten nach Plan. Jeder davon zählt. Was war in den anderen Momenten anders?`;
+  return `${n}× nachgegeben. Das ist kein Scheitern, sondern Information: Wann genau kam der Drang? Daran setzt die nächste Woche an.`;
 }
 
 export function isDone(goal, stepId, key) {
@@ -149,16 +208,25 @@ export function weekQuota(goal, weekKey, uptoKey) {
     const k = toKey(d);
     if (k < goal.created || (uptoKey && k > uptoKey)) continue;
     for (const s of goal.steps) {
-      if (!s.days.includes(i)) continue;
+      if (stepMode(s) !== 'days' || !s.days.includes(i)) continue;
       planned++;
       if (isDone(goal, s.id, k)) done++;
     }
+  }
+  // flexibel: Wochensoll gilt für die ganze Woche (in der Startwoche anteilig)
+  for (const s of goal.steps) {
+    if (stepMode(s) !== 'flex') continue;
+    if (toKey(addDays(monday, 6)) < goal.created) continue;
+    const soll = flexPlanned(goal, s, weekKey);
+    planned += soll;
+    done += Math.min(flexCount(goal, s, weekKey), soll);
   }
   return { planned, done };
 }
 
 /** War der letzte geplante Termin dieses Schritts vor heute verpasst? → „nie zweimal hintereinander“. */
 export function missedLastTime(goal, step, todayDate) {
+  if (stepMode(step) !== 'days') return false;
   for (let i = 1; i <= 7; i++) {
     const d = addDays(todayDate, -i);
     const k = toKey(d);
@@ -238,9 +306,7 @@ export function guardrails(draft, todayKey) {
 
 /** Erstellt ein vollständiges Ziel aus einem Assistenten-Entwurf. */
 export function createGoal(draft, todayKey, uid) {
-  const steps = (draft.steps || []).filter((s) => s.action && s.days?.length).map((s) => ({
-    id: s.id || uid(), anchor: s.anchor || '', action: s.action, minimum: s.minimum || '', days: [...s.days].sort((a, b) => a - b),
-  }));
+  const steps = (draft.steps || []).filter((s) => s.action && (stepMode(s) !== 'days' || s.days?.length)).map((s) => normalizeStep(s, uid));
   const isNum = draft.type === 'target' || draft.type === 'skill';
   return {
     id: uid(),
@@ -261,6 +327,7 @@ export function createGoal(draft, todayKey, uid) {
     })),
     steps,
     log: {},
+    triggers: {},
     values: isNum ? [{ date: todayKey, value: Number(draft.start) }] : [],
     reviews: [],
   };
@@ -310,4 +377,23 @@ export function needsSupport(goal, emotionalAreas = ['gefuehle']) {
   if (!emotionalAreas.includes(goal.area)) return false;
   const last = (goal.reviews || []).slice(-2);
   return last.length === 2 && last.every((r) => Number(r.rating) <= 2);
+}
+
+/** „ich …“ am Anfang des Wenn-Teils und „dann …“ am Anfang des Dann-Teils weglassen – die App ergänzt das selbst. */
+export function cleanAnchor(text) {
+  return (text || '').trim().replace(/^wenn\s+/i, '').replace(/^ich\s+/i, '');
+}
+export function cleanAction(text) {
+  return (text || '').trim().replace(/^dann\s+/i, '');
+}
+
+/** Einheitliche Schrittform: { id, mode, anchor, action, minimum, days, perWeek }. */
+export function normalizeStep(s, uid) {
+  const mode = stepMode(s);
+  return {
+    id: s.id || uid(), mode,
+    anchor: cleanAnchor(s.anchor), action: cleanAction(s.action), minimum: (s.minimum || '').trim(),
+    days: mode === 'days' ? [...(s.days || [])].sort((a, b) => a - b) : [],
+    perWeek: mode === 'flex' ? Math.max(1, Math.min(7, Number(s.perWeek) || 3)) : null,
+  };
 }

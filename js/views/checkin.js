@@ -1,7 +1,7 @@
 // Montags-Check-in: Rückblick pro Ziel, Hindernis, Etappe, nächster Schritt.
 import { app, commit, esc, num, parseNum, toast, $, $$ } from '../ui.js';
 import * as G from '../goals.js';
-import { toKey, today, addDays, mondayOf, fmtDate } from '../dates.js';
+import { toKey, fromKey, today, addDays, mondayOf, fmtDate } from '../dates.js';
 import { areaChip, paceText, addValue, helpCard } from './goals.js';
 import { EMOTIONAL_AREAS } from '../templates.js';
 
@@ -41,6 +41,7 @@ export function renderCheckin() {
 
 function reviewForm(g, prevWk, key) {
   const q = G.weekQuota(g, prevWk);
+  const tr = g.steps.some((s) => G.stepMode(s) === 'trigger') ? G.triggerStats(g, prevWk, toKey(addDays(fromKey(prevWk), 6))) : null;
   const isNum = g.type === 'target' || g.type === 'skill';
   const p = G.pace(g, key);
   const ci = G.currentMilestoneIndex(g);
@@ -53,7 +54,8 @@ function reviewForm(g, prevWk, key) {
     <div class="row between">${areaChip(g.area)}<a class="small" href="#ziel?id=${id}">Ziel öffnen</a></div>
     <h2>${esc(g.title)}</h2>
     ${g.why ? `<blockquote class="why">${esc(g.why)}</blockquote>` : ''}
-    <p class="fb ${q.planned && q.done / q.planned >= 0.5 ? 'good' : 'info'}">${esc(G.quotaFeedback(q))}</p>
+    ${q.planned || !tr ? `<p class="fb ${q.planned && q.done / q.planned >= 0.5 ? 'good' : 'info'}">${esc(G.quotaFeedback(q))}</p>` : ''}
+    ${tr ? `<p class="fb ${tr.ok >= tr.slip && tr.ok ? 'good' : 'info'}">${esc(G.triggerFeedback(tr))}</p>` : ''}
     ${isNum ? `
       <p class="small">Stand: <b>${G.fmtNum(G.currentValue(g))} ${esc(g.unit)}</b> · Ziel ${G.fmtNum(g.target)} ${esc(g.unit)}${p ? ` · ${paceText(p, g.unit)}` : ''}</p>
       <label class="block">Aktueller Wert (${esc(g.unit)}) <span class="muted">optional</span>
@@ -99,6 +101,7 @@ function saveReview(f, wk, prevWk, key) {
     note: String(fd.get('note') || '').trim(),
     next: String(fd.get('next') || '').trim(),
     quota: G.weekQuota(g, prevWk),
+    moments: g.steps.some((s) => G.stepMode(s) === 'trigger') ? G.triggerStats(g, prevWk, toKey(addDays(fromKey(prevWk), 6))) : null,
   });
   commit();
   const v = parseNum(fd.get('value'));

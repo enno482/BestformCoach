@@ -14,6 +14,7 @@ export function renderData() {
       <p>Nur in diesem Browser auf diesem Gerät. Kein Server, kein Konto, keine Analytics.
       Wenn du Browserdaten löschst, ist alles weg – mach regelmäßig eine Sicherung.</p>
       <p class="muted small">${s.goals.length} Ziele · ${s.sessions.length} Trainingseinheiten</p>
+      <p class="small"><a href="#training">Trainingslog öffnen</a> <span class="muted">(Vorlage, wird später zu eigenen Plänen)</span></p>
     </section>
     <section class="card">
       <h2>Sicherung</h2>
