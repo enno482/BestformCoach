@@ -8,6 +8,7 @@ import { renderGoals, renderGoal, renderWizard } from './views/goals.js';
 import { renderCheckin } from './views/checkin.js';
 import { renderTraining } from './views/training.js';
 import { renderData } from './views/data.js';
+import { renderHelp } from './views/help.js';
 
 app.main = document.getElementById('main');
 document.querySelectorAll('[data-icon]').forEach((a) => a.insertAdjacentHTML('afterbegin', icon(a.dataset.icon)));
@@ -19,6 +20,7 @@ const ROUTES = {
   ziel: renderGoal,
   'ziel-neu': renderWizard,
   checkin: renderCheckin,
+  hilfe: renderHelp,
   training: renderTraining,
   daten: renderData,
 };

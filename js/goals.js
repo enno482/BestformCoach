@@ -284,6 +284,9 @@ export function guardrails(draft, todayKey) {
   if (draft.area === 'finanzen' && INVEST.test(text)) {
     out.push({ level: 'info', text: 'BestformCoach hilft beim Sparen, Budget und Schuldenabbau – aber gibt keine Anlage- oder Produktempfehlungen (Aktien, ETFs, Krypto). Dafür eine unabhängige Beratung, z. B. die Verbraucherzentrale.' });
   }
+  if (draft.templateId === 'schulden' || /\b(schulden|mahnung\w*|inkasso|pfändung|kredit\w*|ratenzahlung\w*)\b/i.test(text)) {
+    out.push({ level: 'info', text: 'Bei Mahnungen, Inkasso oder wenn die Raten nicht mehr passen: Schuldnerberatungen (z. B. Caritas, Diakonie, Verbraucherzentrale, kommunale Stellen) helfen kostenlos und vertraulich – oft der wichtigste erste Schritt.' });
+  }
   if (draft.type === 'target' && /^kg$/i.test((draft.unit || '').trim())) {
     const s = Number(draft.start), t = Number(draft.target);
     if (t < s) {
@@ -315,7 +318,7 @@ export function createGoal(draft, todayKey, uid) {
     title: draft.title.trim(),
     why: (draft.why || '').trim(),
     obstacle: (draft.obstacle || '').trim(),
-    unit: isNum ? (draft.unit || '').trim() : '',
+    unit: isNum || draft.type === 'habit' ? (draft.unit || '').trim() : '',
     start: isNum ? Number(draft.start) : null,
     target: isNum ? Number(draft.target) : null,
     deadline: draft.deadline || '',
@@ -328,6 +331,8 @@ export function createGoal(draft, todayKey, uid) {
     steps,
     log: {},
     triggers: {},
+    ladder: draft.ladder ? [] : undefined,
+    alias: (draft.alias || '').trim(),
     values: isNum ? [{ date: todayKey, value: Number(draft.start) }] : [],
     reviews: [],
   };
@@ -395,5 +400,63 @@ export function normalizeStep(s, uid) {
     anchor: cleanAnchor(s.anchor), action: cleanAction(s.action), minimum: (s.minimum || '').trim(),
     days: mode === 'days' ? [...(s.days || [])].sort((a, b) => a - b) : [],
     perWeek: mode === 'flex' ? Math.max(1, Math.min(7, Number(s.perWeek) || 3)) : null,
+    time: mode !== 'trigger' && /^\d{2}:\d{2}$/.test(s.time || '') ? s.time : '',
   };
+}
+
+/** Name, der auf Startseite, Woche und Karten erscheint – auf Wunsch ein neutraler Anzeigename. */
+export function displayTitle(goal) {
+  return (goal.alias || '').trim() || goal.title;
+}
+
+/** Zwei zähe Wochen in Folge (Rückblick 1–2 von 5) – in jedem Bereich. */
+export function struggling(goal) {
+  const last = (goal.reviews || []).slice(-2);
+  return last.length === 2 && last.every((r) => Number(r.rating) <= 2);
+}
+
+/**
+ * Verteilt Etappen auf eine feste Gesamtdauer (z. B. bis zum Prüfungstermin):
+ * Wochen werden anteilig skaliert, jede Etappe mindestens 1 Woche.
+ */
+export function fitMilestones(milestones, totalWeeks) {
+  const ms = milestones.map((m) => ({ ...m }));
+  if (!totalWeeks || !ms.length) return ms;
+  const sum = ms.reduce((a, m) => a + (Number(m.weeks) || 1), 0);
+  let left = Math.max(totalWeeks, ms.length);
+  ms.forEach((m, i) => {
+    const rest = ms.length - i - 1;
+    const w = i === ms.length - 1 ? left : Math.max(1, Math.min(left - rest, Math.round((Number(m.weeks) || 1) * totalWeeks / sum)));
+    m.weeks = w;
+    left -= w;
+  });
+  return ms;
+}
+
+/**
+ * Etappen für eigene Ziele ohne Vorlage – menschlich formuliert und je Bereich passend,
+ * statt „Mindestversion an den geplanten Tagen“.
+ */
+export function genericMilestones(type, area) {
+  if (area === 'gefuehle') {
+    return [
+      { title: 'Hinschauen: eine Woche lang notieren, wann es schwer ist und was dann hilft', weeks: 1 },
+      { title: 'Den kleinen Schritt fest einbauen – an schlechten Tagen zählt die Mindestversion', weeks: 3 },
+      { title: 'Mit jemandem darüber reden, dem du vertraust', weeks: 2 },
+      { title: 'Rückblick: Was hat sich verändert? Was willst du beibehalten?', weeks: 2 },
+    ];
+  }
+  if (type === 'project') {
+    return [
+      { title: 'Den allerersten Schritt machen (max. 30 Minuten)', weeks: 1 },
+      { title: 'Alles Nötige sammeln und in kleine Aufgaben zerlegen', weeks: 1 },
+      { title: 'Die Hälfte der Aufgaben erledigt', weeks: 3 },
+      { title: 'Fertigstellen und feiern', weeks: 3 },
+    ];
+  }
+  return [
+    { title: 'Reinkommen: 2 Wochen dranbleiben, auch nur mit der Mindestversion', weeks: 2 },
+    { title: 'Ausbauen: die volle Version an den meisten Tagen', weeks: 4 },
+    { title: 'Festigen: nach einem Ausfall sofort weitermachen – nie zweimal hintereinander', weeks: 6 },
+  ];
 }

@@ -1,5 +1,5 @@
 // Offline-Cache für die App-Hülle. Bei Änderungen an Dateien VERSION erhöhen.
-const VERSION = 'bestform-v5';
+const VERSION = 'bestform-v6';
 const FILES = [
   './',
   './index.html',
@@ -19,7 +19,7 @@ const FILES = [
   './js/views/checkin.js',
   './js/views/training.js',
   './js/views/data.js',
-  './js/charts.js', './js/icons.js', './js/quotes.js', './js/support.js',
+  './js/charts.js', './js/icons.js', './js/quotes.js', './js/support.js', './js/mood.js', './js/reminders.js', './js/views/help.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

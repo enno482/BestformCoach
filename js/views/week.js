@@ -25,11 +25,11 @@ export function renderWeek() {
       const past = key < todayKey;
       return `<a href="#ziel?id=${goal.id}" ${areaStyle(goal.area)} class="wk-item ${done ? 'done' : past ? 'missed' : ''}">
         <span class="dot" aria-hidden="true"></span><span class="sr-only">${done ? 'erledigt: ' : past ? 'verpasst: ' : ''}</span> ${esc(G.cleanAction(step.action))}
-        <small>${esc(goal.title)}</small></a>`;
+        <small>${esc(G.displayTitle(goal))}</small></a>`;
     };
     const moment = ({ goal, t }) => `<a href="#ziel?id=${goal.id}" ${areaStyle(goal.area)} class="wk-item">
         <span class="dot" aria-hidden="true"></span> ${t.ok ? `${t.ok}× nach Plan` : ''}${t.ok && t.slip ? ', ' : ''}${t.slip ? `${t.slip}× nachgegeben` : ''}
-        <small>${esc(goal.title)}</small></a>`;
+        <small>${esc(G.displayTitle(goal))}</small></a>`;
     const all = [...fixed.map(item), ...flex.map(item), ...moments.map(moment)];
     return `<li class="${key === todayKey ? 'today' : ''}">
       <div class="day"><b>${wd}</b><small>${fmtDate(d)}</small></div>
@@ -46,7 +46,7 @@ export function renderWeek() {
     const parts = [];
     if (q.planned) parts.push(`<b>${q.done} von ${q.planned}</b> Schritten${offset === 0 ? ' <span class="muted small">bis heute</span>' : ''}`);
     if (t) parts.push(t.ok + t.slip ? `<b>${t.ok} von ${t.ok + t.slip}</b> Momenten nach Plan` : '<span class="muted">noch keine Momente eingetragen</span>');
-    return `<li>${esc(g.title)}: ${parts.length ? parts.join(' · ') : '<span class="muted">diese Woche noch nichts fällig</span>'}</li>`;
+    return `<li>${esc(G.displayTitle(g))}: ${parts.length ? parts.join(' · ') : '<span class="muted">diese Woche noch nichts fällig</span>'}</li>`;
   };
 
   app.main.innerHTML = `

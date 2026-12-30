@@ -14,6 +14,7 @@ export function empty() {
     goals: [],
     sessions: [],          // Trainings-Log (Sport-Modul)
     legacyCheckins: [],    // Check-ins aus Version 1 (Schlaf/Gym/Boxen), nur noch Anzeige
+    journal: {},           // Stimmung pro Tag: { dateKey: { mood: 1..5, note } }
   };
 }
 
@@ -40,6 +41,7 @@ export function migrate(s) {
     out.goals = Array.isArray(s.goals) ? s.goals : [];
     out.legacyCheckins = Array.isArray(s.legacyCheckins) ? s.legacyCheckins : [];
   }
+  out.journal = s.journal && typeof s.journal === 'object' && !Array.isArray(s.journal) ? s.journal : {};
   return out;
 }
 

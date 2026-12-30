@@ -15,9 +15,9 @@ export const EMOTIONAL_AREAS = ['gefuehle'];
 
 /** Unterkategorien innerhalb eines Bereichs, in Anzeigereihenfolge. */
 export const GROUPS = {
-  kummer: 'Kummer & Verlust',
+  kummer: 'Kummer, Verlust & Einsamkeit',
   angst: 'Angst & Sorgen',
-  selbst: 'Gefühle & Selbstwert',
+  selbst: 'Gefühle, Stress & Selbstwert',
   impulse: 'Impulse & Selbstkontrolle',
 };
 
@@ -89,7 +89,31 @@ export const TEMPLATES = [
     ],
   },
   {
-    id: 'angst', area: 'gefuehle', group: 'angst', type: 'project', title: 'Eine Angst Schritt für Schritt überwinden',
+    id: 'trauer', area: 'gefuehle', group: 'kummer', type: 'habit', title: 'Mit einem Verlust leben lernen',
+    why: 'Ich will die Erinnerung behalten und trotzdem wieder Freude zulassen.',
+    obstacle: 'An manchen Tagen komme ich kaum aus dem Bett.',
+    step: { mode: 'flex', perWeek: 3, anchor: 'mich morgens fertig gemacht habe', action: 'gehe ich 20 Minuten nach draußen – allein oder mit jemandem', minimum: '5 Minuten ans Fenster oder auf den Balkon', days: [] },
+    milestones: [
+      { title: 'Trauer zulassen: täglich ein paar Minuten bewusst an den Menschen denken, Tränen dürfen sein', weeks: 2 },
+      { title: 'Einen Ort der Erinnerung schaffen (Foto, Brief, Grabbesuch, Erinnerungsbuch)', weeks: 2 },
+      { title: 'Einmal pro Woche mit jemandem reden – Familie, Freunde oder eine Trauergruppe', weeks: 4 },
+      { title: 'Etwas Kleines tun, das dir früher Freude gemacht hat', weeks: 4 },
+    ],
+  },
+  {
+    id: 'einsamkeit', area: 'gefuehle', group: 'kummer', type: 'habit', title: 'Weniger allein sein',
+    why: 'Ich will Menschen um mich haben, mit denen ich reden und lachen kann.',
+    obstacle: 'Mich zu melden, kostet mich Überwindung – ich denke, ich störe.',
+    step: { mode: 'flex', perWeek: 2, anchor: 'mich einsam fühle', action: 'schreibe oder rufe ich einer Person, die ich mag', minimum: 'eine kurze Nachricht: „Hab an dich gedacht“', days: [] },
+    milestones: [
+      { title: 'Liste: 5 Menschen, bei denen ich mich wieder melden könnte', weeks: 1 },
+      { title: 'Jede Woche zwei Kontakte – Nachricht, Anruf oder Treffen', weeks: 3 },
+      { title: 'Einen regelmäßigen Ort finden: Verein, Kurs, Ehrenamt, Sportgruppe', weeks: 4 },
+      { title: 'Ein festes Treffen pro Woche im Kalender', weeks: 4 },
+    ],
+  },
+  {
+    id: 'angst', area: 'gefuehle', group: 'angst', type: 'project', title: 'Eine Angst Schritt für Schritt überwinden', ladder: true,
     why: 'Die Angst soll nicht mehr bestimmen, was ich mich traue.',
     obstacle: 'Kurz vorher will ich die Situation absagen.',
     step: { anchor: 'nach dem Abendessen 15 min Zeit habe', action: 'übe ich die aktuelle Stufe meiner Angstleiter und bleibe, bis die Angst spürbar sinkt', minimum: '2 min üben oder die Situation genau vorstellen', days: [0, 2, 4, 6] },
@@ -114,6 +138,19 @@ export const TEMPLATES = [
     ],
   },
   {
+    id: 'pruefungsangst', area: 'gefuehle', group: 'angst', type: 'project', title: 'Ruhig in die Prüfung gehen', ladder: true,
+    why: 'Ich will zeigen können, was ich weiß – ohne Blackout.',
+    obstacle: 'Wenn ich an die Prüfung denke, wird mir schlecht und ich lerne gar nicht mehr.',
+    askDeadline: 'Wann ist die Prüfung?',
+    step: { mode: 'flex', perWeek: 3, anchor: 'mit dem Lernen fertig bin', action: 'mache ich eine Probe-Aufgabe unter Zeitdruck und atme danach 5 Runden lang aus', minimum: 'eine Karteikarte unter Zeitdruck', days: [] },
+    milestones: [
+      { title: 'Angst aufschreiben: Was genau befürchte ich? Wie wahrscheinlich ist das wirklich?', weeks: 1 },
+      { title: 'Atemübung täglich üben, damit sie in der Prüfung automatisch klappt', weeks: 2 },
+      { title: 'Prüfung simulieren: alte Aufgaben, gleiche Zeit, gleicher Tisch', weeks: 2 },
+      { title: 'Prüfungstag planen: Schlaf, Frühstück, Anfahrt, erste Aufgabe = leichteste', weeks: 1 },
+    ],
+  },
+  {
     id: 'gruebeln', area: 'gefuehle', group: 'angst', type: 'habit', title: 'Feste Sorgenzeit statt Dauergrübeln',
     why: 'Ich will meinen Kopf auch mal frei haben.',
     obstacle: 'Abends im Bett fängt das Gedankenkarussell an.',
@@ -135,9 +172,21 @@ export const TEMPLATES = [
       { title: 'Einmal pro Woche etwas nur für mich tun', weeks: 3 },
     ],
   },
+  {
+    id: 'stress', area: 'gefuehle', group: 'selbst', type: 'habit', title: 'Weniger gestresst sein',
+    why: 'Ich will abends noch Energie für mich haben, statt nur zu funktionieren.',
+    obstacle: 'Ich sage zu allem Ja und mache keine Pausen.',
+    step: { anchor: 'mittags meinen Platz verlasse', action: 'mache ich 10 Minuten Pause ohne Handy – kurz raus oder ans Fenster', minimum: '2 Minuten tief durchatmen', days: [0, 1, 2, 3, 4] },
+    milestones: [
+      { title: 'Stressquellen notieren: Was kostet am meisten Kraft? Was davon kann ich ändern?', weeks: 1 },
+      { title: 'Feste Pausen und ein klarer Feierabend (Laptop zu, Mails aus)', weeks: 2 },
+      { title: 'Einmal pro Woche bewusst Nein sagen oder etwas abgeben', weeks: 3 },
+      { title: 'Etwas Ausgleich fest einplanen: Bewegung, Freunde, Hobby', weeks: 3 },
+    ],
+  },
   // Impulse & Selbstkontrolle: nicht moralisieren – Ziel ist, selbst zu entscheiden statt vom Impuls gesteuert zu werden
   {
-    id: 'social-media', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Social Media bewusst nutzen',
+    id: 'social-media', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Social Media bewusst nutzen', unit: 'min/Tag',
     why: 'Ich will selbst entscheiden, wofür ich meine Zeit und Aufmerksamkeit hergebe.',
     obstacle: 'Ich greife automatisch zum Handy, sobald mir langweilig ist.',
     step: { mode: 'trigger', anchor: 'ich das Handy ohne bestimmten Grund in die Hand nehme', action: 'frage ich mich „Wofür?“ – ohne klare Antwort lege ich es wieder weg', minimum: 'einmal kurz innehalten', days: [0, 1, 2, 3, 4, 5, 6] },
@@ -150,7 +199,7 @@ export const TEMPLATES = [
     ],
   },
   {
-    id: 'lust', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Lust und Pornokonsum selbst steuern',
+    id: 'lust', area: 'gefuehle', group: 'impulse', type: 'habit', title: 'Lust und Pornokonsum selbst steuern', discreet: 'Mein Fokus',
     why: 'Lust ist normal – aber ich will selbst entscheiden, nicht die Gewohnheit.',
     obstacle: 'Abends allein im Bett mit dem Handy, vor allem wenn ich gestresst oder gelangweilt bin.',
     step: { mode: 'trigger', anchor: 'den Drang spüre', action: 'stehe ich auf, verlasse den Raum und lasse 15 Minuten verstreichen – der Drang flaut von selbst ab', minimum: '5 Minuten warten, Handy außer Reichweite', days: [0, 1, 2, 3, 4, 5, 6] },
@@ -177,6 +226,7 @@ export const TEMPLATES = [
   // Beruf & Lernen
   {
     id: 'pruefung', area: 'beruf', type: 'project', title: 'Prüfung bestehen',
+    askDeadline: 'Wann ist die Prüfung?',
     why: 'Der Abschluss öffnet mir neue Türen.',
     obstacle: 'Ich schiebe das Lernen auf, bis es knapp wird.',
     step: { anchor: 'ich nach dem Mittagessen sitze', action: 'lerne ich 30 min, Handy in einem anderen Raum', minimum: '10 min ein Thema wiederholen', days: [0, 1, 2, 3] },
@@ -200,7 +250,20 @@ export const TEMPLATES = [
     ],
   },
   {
+    id: 'aufschieben', area: 'beruf', type: 'habit', title: 'Aufschieben überwinden',
+    why: 'Ich will Dinge erledigen, bevor sie mich stressen.',
+    obstacle: 'Ich fange nicht an, weil die Aufgabe zu groß wirkt – und lande am Handy.',
+    step: { anchor: 'mich an den Schreibtisch setze', action: 'stelle ich einen Timer auf 10 Minuten und arbeite nur am ersten Mini-Schritt', minimum: '2 Minuten anfangen – danach darf ich aufhören', days: [0, 1, 2, 3, 4] },
+    milestones: [
+      { title: 'Die aufgeschobene Aufgabe in Mini-Schritte von 10 Minuten zerlegen', weeks: 1 },
+      { title: 'Täglich den 10-Minuten-Start – Handy in einem anderen Raum', weeks: 2 },
+      { title: 'Zwei feste Arbeitsblöcke pro Tag (z. B. 2× 25 Minuten)', weeks: 3 },
+      { title: 'Rückblick: Wann fällt der Start leicht? Daraus die feste Routine machen', weeks: 2 },
+    ],
+  },
+  {
     id: 'job', area: 'beruf', type: 'project', title: 'Neuen Job finden',
+    askDeadline: 'Bis wann willst du wechseln? (optional)',
     why: 'Ich will Arbeit, die mich weiterbringt.',
     obstacle: 'Absagen demotivieren mich.',
     step: { anchor: 'ich sonntags um 10 Uhr am Schreibtisch sitze', action: 'arbeite ich 45 min an Bewerbungen', minimum: 'eine Stellenanzeige speichern', days: [6] },
@@ -270,4 +333,14 @@ export const TEMPLATES = [
       { title: 'Ein Treffen pro Monat planen', weeks: 4 },
     ],
   },
+];
+
+/** Beispiel-Momente für den Wenn-Teil – Tippen füllt das Feld (hilft bei eigenen Zielen). */
+export const ANCHOR_IDEAS = [
+  'morgens den ersten Kaffee trinke',
+  'nach dem Zähneputzen am Abend',
+  'nach der Arbeit/Schule nach Hause komme',
+  'mich mittags hinsetze',
+  'das Handy in die Hand nehme',
+  'abends ins Bett gehe',
 ];

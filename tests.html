@@ -17,9 +17,11 @@
     import * as T from './js/training.js';
     import { migrate } from './js/store.js';
     import { TEMPLATES, AREAS, TYPES, GROUPS } from './js/templates.js';
-    import { fromKey, toKey, mondayOf } from './js/dates.js';
+    import { fromKey, toKey, mondayOf, addDays } from './js/dates.js';
     import { QUOTES, quoteOfDay } from './js/quotes.js';
     import { HELP } from './js/support.js';
+    import * as M from './js/mood.js';
+    import * as R from './js/reminders.js';
 
     const results = [];
     const test = (name, fn) => {
@@ -45,7 +47,7 @@
       for (const a of Object.keys(AREAS)) ok(TEMPLATES.filter((t) => t.area === a).length >= 3, `zu wenige in ${a}`);
       for (const t of TEMPLATES) {
         ok(TYPES[t.type], `Typ ${t.type}`);
-        ok(t.step?.action && t.step.days.length, `Schritt fehlt in ${t.id}`);
+        ok(t.step?.action && (G.stepMode(t.step) !== 'days' || t.step.days.length), `Schritt fehlt in ${t.id}`);
         if (t.type === 'habit' || t.type === 'project') ok(t.milestones?.length, `Etappen fehlen in ${t.id}`);
         if (t.type === 'target' || t.type === 'skill') ok(t.unit, `Einheit fehlt in ${t.id}`);
       }
@@ -269,6 +271,78 @@
     test('Vorlagen: Auslöser-Schritte haben einen Auslöser', () => {
       for (const t of TEMPLATES) if (t.step.mode === 'trigger') ok(t.step.anchor, t.id);
       ok(TEMPLATES.find((t) => t.id === 'lust').step.mode === 'trigger');
+    });
+
+    // ---------- Termin, Stimmung, Erinnerungen ----------
+    test('Etappen auf Prüfungstermin verteilen', () => {
+      const ms = [{ title: 'a', weeks: 1 }, { title: 'b', weeks: 1 }, { title: 'c', weeks: 4 }, { title: 'd', weeks: 2 }];
+      const f = G.fitMilestones(ms, 16);
+      eq(f.reduce((a, m) => a + m.weeks, 0), 16);
+      ok(f.every((m) => m.weeks >= 1));
+      eq(G.fitMilestones(ms, 2).map((m) => m.weeks), [1, 1, 1, 1]);   // zu knapp: jede Etappe mind. 1 Woche
+      eq(ms[2].weeks, 4);                                                  // Original unverändert
+    });
+    test('Eigene Ziele: menschliche Etappen je Bereich', () => {
+      ok(G.genericMilestones('habit', 'gefuehle')[0].title.includes('Hinschauen'));
+      ok(G.genericMilestones('project', 'beruf')[0].title.includes('allerersten'));
+    });
+    test('Leitplanke Schulden: kostenlose Schuldnerberatung', () => {
+      ok(G.guardrails({ area: 'finanzen', title: 'Schulden loswerden', type: 'target' }, '2026-12-30').some((h) => h.text.includes('Schuldnerberatung')));
+      ok(!G.guardrails({ area: 'finanzen', title: 'Urlaub sparen', type: 'target' }, '2026-12-30').some((h) => h.text.includes('Schuldnerberatung')));
+    });
+    test('Anzeigename für Diskretion', () => {
+      eq(G.displayTitle({ title: 'Lust steuern', alias: 'Mein Fokus' }), 'Mein Fokus');
+      eq(G.displayTitle({ title: 'Lesen', alias: '  ' }), 'Lesen');
+    });
+    test('Zwei zähe Wochen in jedem Bereich', () => {
+      ok(G.struggling({ area: 'beruf', reviews: [{ rating: 2 }, { rating: 1 }] }));
+      ok(!G.struggling({ area: 'beruf', reviews: [{ rating: 2 }, { rating: 4 }] }));
+    });
+    test('Stimmung: Durchschnitt, Trend, schwere Phase', () => {
+      const j = {};
+      for (let i = 0; i < 14; i++) j[toKey(addDays(fromKey('2026-12-30'), -i))] = { mood: i < 7 ? 4 : 2 };
+      eq(M.moodAverage(j, '2026-12-30'), 4);
+      eq(M.moodTrend(j, '2026-12-30'), 'up');
+      ok(!M.lowMoodPhase(j, '2026-12-30'));
+      ok(M.lowMoodPhase(j, '2026-12-23'));
+      eq(M.moodSeries(j, '2026-12-30', 3).length, 3);
+      eq(M.moodTrend({}, '2026-12-30'), null);
+    });
+    test('Speicher: Stimmungstagebuch bleibt bei Migration erhalten', () => {
+      eq(migrate({ version: 2, goals: [], journal: { '2026-12-30': { mood: 3 } } }).journal, { '2026-12-30': { mood: 3 } });
+      eq(migrate({ version: 2, goals: [] }).journal, {});
+    });
+    test('Erinnerungen: Tage, Kalenderdatei, Google-Link', () => {
+      eq(R.spreadDays(3), [0, 2, 4]);
+      eq(R.spreadDays(7), [0, 1, 2, 3, 4, 5, 6]);
+      const g = { id: 'g1', status: 'active', title: 'Laufen, locker', steps: [
+        { id: 's1', mode: 'days', days: [0, 3], time: '18:30', anchor: 'ich heimkomme', action: 'laufe ich 20 min' },
+        { id: 's2', mode: 'trigger', time: '', anchor: 'Drang', action: 'warte ich' },
+        { id: 's3', mode: 'flex', perWeek: 2, days: [], time: '', action: 'x' }] };
+      eq(R.reminderSteps([g]).length, 1);
+      const ics = R.buildIcs([g], '2026-12-30');
+      ok(ics.includes('RRULE:FREQ=WEEKLY;BYDAY=MO,TH'), 'Wiederholung');
+      ok(ics.includes('DTSTART:20261230T183000'), 'Start');
+      ok(ics.includes('Laufen\\, locker'), 'Komma escaped');
+      ok(ics.includes('Wochen-Check-in'), 'Check-in');
+      ok(ics.includes('BEGIN:VALARM'), 'Alarm');
+      const url = new URL(R.googleLink(g, g.steps[0], '2026-12-30'));
+      eq(url.searchParams.get('dates'), '20261230T183000/20261230T184500');
+      eq(url.searchParams.get('recur'), 'RRULE:FREQ=WEEKLY;BYDAY=MO,TH');
+    });
+    test('normalizeStep: Uhrzeit nur bei planbaren Schritten', () => {
+      eq(G.normalizeStep({ mode: 'days', days: [1], action: 'x', time: '07:15' }, uid).time, '07:15');
+      eq(G.normalizeStep({ mode: 'trigger', action: 'x', anchor: 'y', time: '07:15' }, uid).time, '');
+      eq(G.normalizeStep({ mode: 'days', days: [1], action: 'x', time: 'bald' }, uid).time, '');
+    });
+    test('Vorlagen: Angstleiter, Messwert, Diskretion, Termin', () => {
+      ok(TEMPLATES.find((t) => t.id === 'angst').ladder);
+      eq(TEMPLATES.find((t) => t.id === 'social-media').unit, 'min/Tag');
+      ok(TEMPLATES.find((t) => t.id === 'lust').discreet);
+      ok(TEMPLATES.find((t) => t.id === 'pruefung').askDeadline);
+      for (const id of ['trauer', 'einsamkeit', 'pruefungsangst', 'stress', 'aufschieben']) ok(TEMPLATES.find((t) => t.id === id), id);
+      const g = G.createGoal({ ...TEMPLATES.find((t) => t.id === 'social-media'), steps: [TEMPLATES.find((t) => t.id === 'social-media').step] }, '2026-12-30', uid);
+      eq(g.unit, 'min/Tag');
     });
 
     // ---------- Training ----------

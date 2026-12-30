@@ -1,8 +1,9 @@
 // Daten: Datenschutz-Info, Sicherung, Import, Zurücksetzen, alte Check-ins.
 import { app, commit, esc, num, toast, $ } from '../ui.js';
 import * as store from '../store.js';
-import { fmtDate } from '../dates.js';
+import { fmtDate, toKey, today } from '../dates.js';
 import { helpCard } from './goals.js';
+import { buildIcs, downloadIcs } from '../reminders.js';
 
 export function renderData() {
   const s = app.state;
@@ -15,6 +16,11 @@ export function renderData() {
       Wenn du Browserdaten löschst, ist alles weg – mach regelmäßig eine Sicherung.</p>
       <p class="muted small">${s.goals.length} Ziele · ${s.sessions.length} Trainingseinheiten</p>
       <p class="small"><a href="#training">Trainingslog öffnen</a> <span class="muted">(Vorlage, wird später zu eigenen Plänen)</span></p>
+    </section>
+    <section class="card">
+      <h2>Erinnerungen</h2>
+      <p class="small muted">Alle Schritte mit Uhrzeit und der Montags-Check-in als wiederkehrende Kalendertermine – dein Kalender erinnert dich, ohne dass Daten das Gerät verlassen.</p>
+      <button class="btn" id="d-ics">Erinnerungen exportieren (.ics)</button>
     </section>
     <section class="card">
       <h2>Sicherung</h2>
@@ -36,6 +42,10 @@ export function renderData() {
     <p class="muted small">BestformCoach gibt keine Anlage-, Rechts- oder medizinische Beratung. Bei Schmerzen, anhaltenden Beschwerden oder wenn es dir länger schlecht geht: ärztliche bzw. professionelle Hilfe holen.</p>
   `;
   $('#d-export').addEventListener('click', () => store.exportJson(app.state));
+  $('#d-ics').addEventListener('click', () => {
+    downloadIcs(buildIcs(app.state.goals, toKey(today())));
+    toast('Datei öffnen und im Kalender speichern');
+  });
   $('#d-import').addEventListener('change', async (e) => {
     const f = e.target.files[0];
     if (!f) return;

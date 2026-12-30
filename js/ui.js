@@ -23,6 +23,28 @@ export function toast(msg) {
   toast.timer = setTimeout(() => { t.hidden = true; }, 2400);
 }
 
+/** Kleiner Funken-Effekt an einem Element – Belohnung fürs Abhaken. Respektiert „weniger Bewegung“. */
+export function burst(el, big = false) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el.getBoundingClientRect();
+  const wrap = document.createElement('div');
+  wrap.className = 'burst';
+  wrap.style.left = `${r.left + r.width / 2}px`;
+  wrap.style.top = `${r.top + r.height / 2}px`;
+  const n = big ? 18 : 10;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i');
+    const a = (i / n) * Math.PI * 2;
+    const d = (big ? 70 : 38) + Math.random() * (big ? 40 : 14);
+    s.style.setProperty('--x', `${Math.cos(a) * d}px`);
+    s.style.setProperty('--y', `${Math.sin(a) * d}px`);
+    s.style.setProperty('--c', `var(--area-${['gesundheit', 'gefuehle', 'beruf', 'finanzen', 'persoenlich'][i % 5]})`);
+    wrap.appendChild(s);
+  }
+  document.body.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 800);
+}
+
 export function params() {
   return new URLSearchParams(location.hash.split('?')[1] || '');
 }

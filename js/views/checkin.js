@@ -28,9 +28,9 @@ export function renderCheckin() {
     ${reviewed.map((g) => {
       const r = g.reviews.find((x) => x.weekKey === wk);
       return `<a class="card goal-card" href="#ziel?id=${g.id}"><div class="row between">${areaChip(g.area)}<span class="badge good">reflektiert</span></div>
-        <h2>${esc(g.title)}</h2>${r.next ? `<p class="small"><span class="muted">Nächster Schritt:</span> ${esc(r.next)}</p>` : ''}</a>`;
+        <h2>${esc(G.displayTitle(g))}</h2>${r.next ? `<p class="small"><span class="muted">Nächster Schritt:</span> ${esc(r.next)}</p>` : ''}</a>`;
     }).join('')}
-    ${fresh.length ? `<p class="muted small">Diese Woche neu gestartet (Rückblick ab nächstem Montag): ${fresh.map((g) => esc(g.title)).join(', ')}</p>` : ''}
+    ${fresh.length ? `<p class="muted small">Diese Woche neu gestartet (Rückblick ab nächstem Montag): ${fresh.map((g) => esc(G.displayTitle(g))).join(', ')}</p>` : ''}
   `;
 
   $$('form[data-review]').forEach((f) => f.addEventListener('submit', (e) => {
@@ -52,7 +52,7 @@ function reviewForm(g, prevWk, key) {
   const emotional = EMOTIONAL_AREAS.includes(g.area);
   return `<form class="card review" data-review="${id}" novalidate>
     <div class="row between">${areaChip(g.area)}<a class="small" href="#ziel?id=${id}">Ziel öffnen</a></div>
-    <h2>${esc(g.title)}</h2>
+    <h2>${esc(G.displayTitle(g))}</h2>
     ${g.why ? `<blockquote class="why">${esc(g.why)}</blockquote>` : ''}
     ${q.planned || !tr ? `<p class="fb ${q.planned && q.done / q.planned >= 0.5 ? 'good' : 'info'}">${esc(G.quotaFeedback(q))}</p>` : ''}
     ${tr ? `<p class="fb ${tr.ok >= tr.slip && tr.ok ? 'good' : 'info'}">${esc(G.triggerFeedback(tr))}</p>` : ''}
@@ -66,6 +66,7 @@ function reviewForm(g, prevWk, key) {
       <div class="scale-labels"><span>${emotional ? 'sehr schlecht' : 'gar nicht'}</span><span>${emotional ? 'richtig gut' : 'sehr'}</span></div>
     </fieldset>
     ${emotional && G.needsSupport(g) ? helpCard('Seit einigen Wochen geht es dir schlecht. Hol dir bitte Unterstützung – du musst das nicht allein tragen:') : ''}
+    ${!emotional && G.struggling(g) ? `<p class="fb warn small">Zwei zähe Wochen in Folge. Mach den Plan kleiner – und wenn dich gerade mehr belastet als dieses Ziel (Stress, Schlaf, Stimmung): <a href="#hilfe">hier gibt es Hilfe</a>.</p>` : ''}
     <label class="block">Was hat geholfen – was hat gebremst?
       <textarea name="note" rows="2" placeholder="z. B. Montags klappt's, freitags nie."></textarea></label>
 
