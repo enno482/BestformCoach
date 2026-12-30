@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>BestformCoach – Tests</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 1.5rem; }
+    .ok { color: #006c10; } .fail { color: #b3261e; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Logik-Tests</h1>
+  <p id="summary">läuft …</p>
+  <ul id="out"></ul>
+  <script type="module">
+    import * as c from './js/coach.js';
+    import { WEEK_PLAN } from './js/plan.js';
+    import { fromKey, toKey, mondayOf } from './js/dates.js';
+
+    const results = [];
+    const test = (name, fn) => {
+      try { fn(); results.push([true, name]); }
+      catch (e) { results.push([false, `${name}: ${e.message}`]); }
+    };
+    const eq = (a, b) => {
+      const A = JSON.stringify(a), B = JSON.stringify(b);
+      if (A !== B) throw new Error(`erwartet ${B}, bekommen ${A}`);
+    };
+
+    test('Lernblöcke: 2 Schultage, Gym-Tage zuerst, Abstand ≥ 2', () => {
+      eq(c.suggestLearningDays(), [0, 2]);
+    });
+    test('Lernblöcke: kollidieren nicht mit Training um 17:00', () => {
+      const plan = WEEK_PLAN.map((p) => ({ ...p, time: p.time && '16:15' }));
+      eq(c.suggestLearningDays(plan), []);
+      eq(c.learningConflicts(0, plan), true);
+    });
+    test('Lernblock 15:45–16:30 passt vor Gym um 17:00 (30 min Puffer)', () => {
+      const plan = WEEK_PLAN.map((p) => ({ ...p, time: p.time && '17:00' }));
+      eq(c.learningConflicts(0, plan), false);
+    });
+    test('Montag einer Woche', () => {
+      eq(toKey(mondayOf(fromKey('2026-12-30'))), '2026-12-28');
+      eq(toKey(mondayOf(fromKey('2027-01-03'))), '2026-12-28');
+      eq(toKey(mondayOf(fromKey('2026-12-28'))), '2026-12-28');
+    });
+    test('Vorwoche', () => eq(c.previousWeekKey(fromKey('2026-12-30')), '2026-12-21'));
+    test('Einheiten zählen: Gym/Boxen getrennt, Ausfälle zählen nicht', () => {
+      const s = [
+        { date: '2026-12-21', unit: 'A', status: 'done' },
+        { date: '2026-12-22', unit: 'BOX', status: 'done' },
+        { date: '2026-12-24', unit: 'BOX', status: 'cancelled' },
+        { date: '2026-12-27', unit: 'U', status: 'done' },
+        { date: '2026-12-28', unit: 'A', status: 'done' },
+      ];
+      eq(c.countSessions(s, '2026-12-21'), { gym: 2, boxing: 1 });
+    });
+    test('Serie: zählt bis gestern, wenn heute offen', () => {
+      const log = { '2026-12-27': true, '2026-12-28': true, '2026-12-29': true };
+      eq(c.streak(log, fromKey('2026-12-30')), 3);
+      eq(c.streak({ ...log, '2026-12-30': true }, fromKey('2026-12-30')), 4);
+      eq(c.streak({ '2026-12-27': true }, fromKey('2026-12-30')), 0);
+    });
+    test('Rekord-Serie', () => {
+      eq(c.bestStreak({ '2026-12-01': true, '2026-12-02': true, '2026-12-05': true, '2026-12-06': true, '2026-12-07': true }), 3);
+    });
+    test('Bester Satz: höchstes Gewicht, dann Wdh.', () => {
+      eq(c.bestSet([{ w: 100, r: 8 }, { w: 100, r: 9 }, { w: 90, r: 12 }]), { w: 100, r: 9 });
+      eq(c.bestSet([{ w: '', r: '' }]), null);
+    });
+    test('Übungsverlauf über Einheiten hinweg (Seitheben A + C)', () => {
+      const s = [
+        { date: '2026-12-28', unit: 'A', status: 'done', sets: { seitheben: [{ w: 14, r: 12 }] } },
+        { date: '2026-12-25', unit: 'C', status: 'done', sets: { seitheben: [{ w: 12, r: 15 }] } },
+        { date: '2026-12-23', unit: 'B', status: 'cancelled', sets: { seitheben: [{ w: 99, r: 1 }] } },
+      ];
+      eq(c.exerciseHistory(s, 'seitheben').map((h) => h.best.w), [12, 14]);
+      eq(c.lastSets(s, 'seitheben', '2026-12-30'), [{ w: 14, r: 12 }]);
+    });
+    test('Check-in-Feedback: wenig Schlaf + zu viele Einheiten', () => {
+      const fb = c.checkinFeedback([{ date: '2026-12-28', sleep: 5.5, gym: 5, boxing: 2, recs: {} }]);
+      eq(fb.map((f) => f.level), ['warn', 'warn']);
+    });
+    test('Check-in-Feedback: 3× unter 6 h → ärztlich abklären', () => {
+      const x = (d) => ({ date: d, sleep: 5.5, gym: 3, boxing: 1, recs: {} });
+      const fb = c.checkinFeedback([x('2026-12-14'), x('2026-12-21'), x('2026-12-28')]);
+      if (!fb.some((f) => f.level === 'alert')) throw new Error('kein Hinweis');
+    });
+    test('Check-in-Feedback: nicht umgesetzte Empfehlungen', () => {
+      const fb = c.checkinFeedback([{ date: '2026-12-28', sleep: 8, gym: 4, boxing: 2, recs: { 1: 'not', 3: 'not', 4: 'done' } }]);
+      if (!fb.some((f) => f.text.startsWith('2 Empfehlungen nicht umgesetzt'))) throw new Error(JSON.stringify(fb));
+    });
+    test('Check-in dieser Woche finden', () => {
+      const ci = [{ date: '2026-11-11' }, { date: '2026-12-29' }];
+      eq(c.checkinForWeek(ci, '2026-12-28')?.date, '2026-12-29');
+      eq(c.checkinForWeek(ci, '2026-12-21'), null);
+    });
+
+    const out = document.getElementById('out');
+    out.innerHTML = results.map(([ok, n]) => `<li class="${ok ? 'ok' : 'fail'}">${ok ? '✓' : '✗'} ${n}</li>`).join('');
+    const failed = results.filter((r) => !r[0]).length;
+    document.getElementById('summary').textContent = failed ? `${failed} von ${results.length} fehlgeschlagen` : `Alle ${results.length} Tests bestanden`;
+    document.title = failed ? 'FAIL' : 'PASS';
+  </script>
+</body>
+</html>

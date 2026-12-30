@@ -1,0 +1,15 @@
+# Private Daten und Notizen – bleiben nur lokal (Repo kann öffentlich sein, GitHub Pages)
+data/
+docs/
+CLAUDE.md
+
+# Lokale Claude-Code-Einstellungen (enthalten lokale Pfade)
+.claude/
+
+# Sicherungen aus der App
+bestform-backup-*.json
+
+# System
+Thumbs.db
+desktop.ini
+.DS_Store

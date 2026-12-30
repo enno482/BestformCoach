@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BestformCoach</title>
+  <meta name="description" content="Persönlicher Coach: Wochen-Check-in, Trainingsplan, Gewohnheiten.">
+  <meta name="theme-color" content="#111214">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <a href="#heute" class="brand">Bestform<span>Coach</span></a>
+    <a href="#daten" class="icon-link" aria-label="Daten und Sicherung" data-route="daten">⚙</a>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <nav aria-label="Hauptnavigation">
+    <a href="#heute" data-route="heute"><span aria-hidden="true">◉</span>Heute</a>
+    <a href="#woche" data-route="woche"><span aria-hidden="true">▦</span>Woche</a>
+    <a href="#training" data-route="training"><span aria-hidden="true">▲</span>Training</a>
+    <a href="#checkin" data-route="checkin"><span aria-hidden="true">✎</span>Check-in</a>
+    <a href="#gewohnheiten" data-route="gewohnheiten"><span aria-hidden="true">✓</span>Gewohnheiten</a>
+  </nav>
+  <div id="toast" role="status" hidden></div>
+  <noscript>BestformCoach braucht JavaScript.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
