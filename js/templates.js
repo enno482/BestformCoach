@@ -1,12 +1,17 @@
 // Lebensbereiche und Zielvorlagen. Vorlagen sind Startpunkte: alles bleibt im Assistenten änderbar.
 // Zieltypen: habit (Gewohnheit), target (Zielwert bis Datum), skill (Können/Bestwert), project (Projekt).
 
+// icon: Schlüssel aus js/icons.js; color: CSS-Variable --area-<key>
 export const AREAS = {
-  gesundheit: { label: 'Gesundheit & Sport', icon: '💪' },
-  beruf: { label: 'Beruf & Lernen', icon: '🎓' },
-  finanzen: { label: 'Finanzen', icon: '💶' },
-  persoenlich: { label: 'Persönliches & Beziehungen', icon: '🌱' },
+  gesundheit: { label: 'Gesundheit & Sport', short: 'Gesundheit', icon: 'heartbeat' },
+  gefuehle: { label: 'Gefühle & Psyche', short: 'Gefühle', icon: 'heart' },
+  beruf: { label: 'Beruf & Lernen', short: 'Beruf', icon: 'book' },
+  finanzen: { label: 'Finanzen', short: 'Finanzen', icon: 'wallet' },
+  persoenlich: { label: 'Persönliches & Beziehungen', short: 'Persönlich', icon: 'leaf' },
 };
+
+/** Bereiche, in denen die App Hilfe-Hinweise zeigt und Wohlbefinden statt Zufriedenheit abfragt. */
+export const EMOTIONAL_AREAS = ['gefuehle'];
 
 export const TYPES = {
   habit: { label: 'Gewohnheit', hint: 'Etwas regelmäßig tun, z. B. 3× pro Woche trainieren' },
@@ -60,6 +65,66 @@ export const TEMPLATES = [
     why: 'Ein Klimmzug ist für mich ein Zeichen echter Kraft.',
     obstacle: 'Ohne Fortschritt verliere ich die Motivation.',
     step: { anchor: 'ich ins Training gehe', action: 'mache ich als Erstes 3 Sätze negative Klimmzüge', minimum: '1 Satz Hängen an der Stange', days: [0, 2, 4] },
+  },
+  // Gefühle & Psyche – kleinschrittig, alltagsnah, ersetzt keine Therapie (Hinweise in der App)
+  {
+    id: 'liebeskummer', area: 'gefuehle', type: 'habit', title: 'Liebeskummer verarbeiten',
+    why: 'Ich will wieder frei atmen und mich auf mein eigenes Leben freuen.',
+    obstacle: 'Ich schaue immer wieder auf ihr/sein Profil und schreibe fast.',
+    step: { anchor: 'den Drang spüre, zu schreiben oder das Profil anzuschauen', action: 'schreibe ich es stattdessen in mein Notizbuch und lege das Handy 10 min weg', minimum: 'einen Satz aufschreiben', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Kontaktpause einrichten: Chat archivieren, Profile stummschalten, Fotos aus dem Blick', weeks: 1 },
+      { title: 'Gefühle zulassen: täglich 10 min aufschreiben, was weh tut – ohne zu bewerten', weeks: 2 },
+      { title: 'Alltag stabilisieren: Schlaf, Bewegung und ein Treffen mit Freunden pro Woche', weeks: 3 },
+      { title: 'Etwas Eigenes beginnen, das nur dir gehört (Kurs, Sport, Projekt)', weeks: 4 },
+    ],
+  },
+  {
+    id: 'angst', area: 'gefuehle', type: 'project', title: 'Eine Angst Schritt für Schritt überwinden',
+    why: 'Die Angst soll nicht mehr bestimmen, was ich mich traue.',
+    obstacle: 'Kurz vorher will ich die Situation absagen.',
+    step: { anchor: 'nach dem Abendessen 15 min Zeit habe', action: 'übe ich die aktuelle Stufe meiner Angstleiter und bleibe, bis die Angst spürbar sinkt', minimum: '2 min üben oder die Situation genau vorstellen', days: [0, 2, 4, 6] },
+    milestones: [
+      { title: 'Angstleiter bauen: 6–8 Situationen von leicht (Angst 2/10) bis schwer (9/10) aufschreiben', weeks: 1 },
+      { title: 'Untere Stufen üben, bis die Angst jeweils um die Hälfte sinkt', weeks: 2 },
+      { title: 'Mittlere Stufen üben – Vermeiden und Absichern schrittweise weglassen', weeks: 3 },
+      { title: 'Obere Stufen üben', weeks: 3 },
+      { title: 'Die schwerste Situation meistern und feiern', weeks: 2 },
+    ],
+  },
+  {
+    id: 'gefuehle-steuern', area: 'gefuehle', type: 'habit', title: 'Gefühle besser steuern',
+    why: 'Ich will ruhig reagieren statt später etwas zu bereuen.',
+    obstacle: 'Wenn ich wütend werde, ist es zu schnell zu spät.',
+    step: { anchor: 'merke, dass Wut, Stress oder Panik hochkommt', action: 'atme ich 5-mal 4 Sekunden ein und 6 Sekunden aus und benenne das Gefühl („Ich bin gerade …“)', minimum: 'einmal tief ausatmen', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Beobachten: abends 2 min notieren – welches Gefühl, welcher Auslöser, wie stark (0–10)?', weeks: 1 },
+      { title: 'Pause-Technik (Atmen + Benennen) in mindestens 3 Situationen anwenden', weeks: 2 },
+      { title: 'Gegenteilig handeln: bei Wut leise werden, bei Rückzug kurz rausgehen', weeks: 3 },
+      { title: 'Rückblick: Was hat am besten geholfen? Das zur festen Routine machen', weeks: 2 },
+    ],
+  },
+  {
+    id: 'gruebeln', area: 'gefuehle', type: 'habit', title: 'Feste Sorgenzeit statt Dauergrübeln',
+    why: 'Ich will meinen Kopf auch mal frei haben.',
+    obstacle: 'Abends im Bett fängt das Gedankenkarussell an.',
+    step: { anchor: 'mir tagsüber eine Sorge kommt', action: 'notiere ich sie kurz und verschiebe sie auf meine Sorgenzeit um 17 Uhr (15 min)', minimum: 'Sorge in einem Wort notieren', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Sorgenzeit festlegen (fester Ort, 15 min) und Sorgen tagsüber notieren', weeks: 1 },
+      { title: 'In der Sorgenzeit: lösbar? → nächster Schritt. Nicht lösbar? → bewusst loslassen', weeks: 3 },
+      { title: 'Abendroutine ohne Bildschirm, Gedanken vor dem Schlafen aufschreiben', weeks: 3 },
+    ],
+  },
+  {
+    id: 'selbstwert', area: 'gefuehle', type: 'habit', title: 'Freundlicher mit mir selbst sein',
+    why: 'Ich will mir selbst ein guter Freund sein statt mein härtester Kritiker.',
+    obstacle: 'Ich sehe vor allem, was nicht geklappt hat.',
+    step: { anchor: 'abends im Bett liege', action: 'schreibe ich 3 Dinge auf, die heute gut liefen, und warum', minimum: 'ein gutes Ding', days: [0, 1, 2, 3, 4, 5, 6] },
+    milestones: [
+      { title: 'Jeden Abend 3 gute Dinge aufschreiben', weeks: 2 },
+      { title: 'Inneren Kritiker bemerken: Würde ich so mit einem Freund reden?', weeks: 3 },
+      { title: 'Einmal pro Woche etwas nur für mich tun', weeks: 3 },
+    ],
   },
   // Beruf & Lernen
   {

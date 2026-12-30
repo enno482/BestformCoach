@@ -1,10 +1,11 @@
 // Heute: fällige Wochenschritte abhaken, offener Check-in, Ziele im Blick.
 import { app, commit, esc, $$ } from '../ui.js';
 import * as G from '../goals.js';
-import { AREAS } from '../templates.js';
 import { toKey, today, mondayOf, fmtDate } from '../dates.js';
 import { WEEKDAYS } from '../plan.js';
-import { ifThen, goalCard } from './goals.js';
+import { quoteOfDay } from '../quotes.js';
+import { icon } from '../icons.js';
+import { ifThen, goalCard, areaGrid } from './goals.js';
 
 export function renderToday() {
   const t = today();
@@ -16,28 +17,35 @@ export function renderToday() {
   const review = G.goalsNeedingReview(goals, wk);
   const doneCount = due.filter(({ goal, step }) => G.isDone(goal, step.id, key)).length;
 
+  const areas = [...new Set(active.map((g) => g.area))];
+  const q = quoteOfDay(key, areas);
+  const quote = `<figure class="quote"><blockquote>${esc(q.text)}</blockquote>
+    <figcaption>— <b>${esc(q.author)}</b>, <cite>${esc(q.source)}</cite></figcaption></figure>`;
+
   if (!goals.length) {
     app.main.innerHTML = `
-      <h1>Willkommen</h1>
+      <div class="hero"><p class="eyebrow">Willkommen</p><h1>Was willst du erreichen?</h1></div>
+      ${quote}
       <section class="card">
-        <p class="big">Was willst du erreichen?</p>
-        <p>Grobes Ziel rein, konkreter Plan raus: Die App zerlegt dein Ziel in Etappen, legt kleine Schritte an feste Momente deines Tages und fragt jeden Montag nach, wie es läuft.</p>
-        <div class="area-grid">${Object.entries(AREAS).map(([k, a]) =>
-          `<a class="area-btn" href="#ziel-neu?area=${k}"><span>${a.icon}</span>${esc(a.label)}</a>`).join('')}</div>
+        <p class="muted">Grobes Ziel rein, konkreter Plan raus: Die App zerlegt dein Ziel in Etappen, legt kleine Schritte an feste Momente deines Tages und fragt jeden Montag nach, wie es läuft.</p>
+        ${areaGrid()}
       </section>
       <p class="muted small">Deine Daten bleiben auf diesem Gerät. Kein Konto, keine Werbung, kein Tracking.</p>`;
     return;
   }
 
+  const hour = new Date().getHours();
+  const hello = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
   app.main.innerHTML = `
-    <h1>${WEEKDAYS[(t.getDay() + 6) % 7]}, ${fmtDate(t, true)}</h1>
+    <div class="hero"><p class="eyebrow">${WEEKDAYS[(t.getDay() + 6) % 7]}, ${fmtDate(t, true)}</p><h1>${hello}</h1></div>
     ${review.length ? `
-      <a class="card banner" href="#checkin">
-        <b>Wochen-Check-in</b>
-        <span>${review.length === 1 ? '1 Ziel wartet' : `${review.length} Ziele warten`} auf deinen Rückblick. Neue Woche, neuer Anlauf – 2 Minuten.</span>
+      <a class="card banner" href="#checkin">${icon('checkin', 26)}
+        <span><b>Wochen-Check-in</b>
+        <span>${review.length === 1 ? '1 Ziel wartet' : `${review.length} Ziele warten`} auf deinen Rückblick – 2 Minuten.</span></span>
       </a>` : ''}
+    ${quote}
     <section class="card">
-      <h2>Heute dran ${due.length ? `<span class="muted small">${doneCount}/${due.length}</span>` : ''}</h2>
+      <div class="section-head"><h2>Heute dran</h2>${due.length ? `<span class="count">${doneCount} von ${due.length}</span>` : ''}</div>
       ${due.length ? `<ul class="todo plain">${due.map(({ goal, step }) => {
         const done = G.isDone(goal, step.id, key);
         const missed = !done && G.missedLastTime(goal, step, t);
@@ -51,8 +59,9 @@ export function renderToday() {
           </label></li>`;
       }).join('')}</ul>` : '<p class="muted">Heute steht nichts an. Erholung gehört dazu.</p>'}
     </section>
+    <h2 class="section-title">Deine Ziele</h2>
     ${active.map((g) => goalCard(g, wk)).join('')}
-    ${active.length < G.MAX_ACTIVE_GOALS ? '<a class="btn ghost" href="#ziel-neu">+ Neues Ziel</a>' : ''}
+    ${active.length < G.MAX_ACTIVE_GOALS ? `<a class="btn ghost" href="#ziel-neu">${icon('plus', 18)} Neues Ziel</a>` : ''}
   `;
 
   $$('input[data-step]').forEach((cb) => cb.addEventListener('change', () => {

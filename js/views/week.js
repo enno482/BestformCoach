@@ -3,6 +3,7 @@ import { app, esc, params } from '../ui.js';
 import * as G from '../goals.js';
 import { toKey, today, addDays, mondayOf, fmtDate } from '../dates.js';
 import { WEEKDAYS_SHORT } from '../plan.js';
+import { areaStyle } from './goals.js';
 
 export function renderWeek() {
   const offset = Number(params().get('w') || 0);
@@ -19,8 +20,8 @@ export function renderWeek() {
       <div class="what">${items.length ? items.map(({ goal, step }) => {
         const done = G.isDone(goal, step.id, key);
         const past = key < todayKey;
-        return `<a href="#ziel?id=${goal.id}" class="wk-item ${done ? 'done' : past ? 'missed' : ''}">
-          <span aria-hidden="true">${done ? '✓' : past ? '–' : '○'}</span> ${esc(step.action)}
+        return `<a href="#ziel?id=${goal.id}" ${areaStyle(goal.area)} class="wk-item ${done ? 'done' : past ? 'missed' : ''}">
+          <span class="dot" aria-hidden="true"></span><span class="sr-only">${done ? 'erledigt: ' : past ? 'verpasst: ' : ''}</span> ${esc(step.action)}
           <small>${esc(goal.title)}</small></a>`;
       }).join('') : '<span class="muted">frei</span>'}</div>
     </li>`;

@@ -2,6 +2,7 @@
 import { app, commit, esc, num, toast, $ } from '../ui.js';
 import * as store from '../store.js';
 import { fmtDate } from '../dates.js';
+import { helpCard } from './goals.js';
 
 export function renderData() {
   const s = app.state;
@@ -26,6 +27,7 @@ export function renderData() {
       <table><thead><tr><th>Datum</th><th>Schlaf</th><th>Gym</th><th>Boxen</th><th>Ablenkung</th></tr></thead>
       <tbody>${legacy.map((x) => `<tr><td>${fmtDate(x.date, true)}</td><td>${num(x.sleep)} h</td><td>${x.gym}</td><td>${x.boxing}</td><td>${esc(x.distraction)}</td></tr>`).join('')}</tbody></table>
     </details>` : ''}
+    ${helpCard()}
     <section class="card">
       <h2>Zurücksetzen</h2>
       <button class="btn danger ghost" id="d-reset">Alle Daten löschen</button>

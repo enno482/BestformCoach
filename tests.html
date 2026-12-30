@@ -18,6 +18,8 @@
     import { migrate } from './js/store.js';
     import { TEMPLATES, AREAS, TYPES } from './js/templates.js';
     import { fromKey, toKey, mondayOf } from './js/dates.js';
+    import { QUOTES, quoteOfDay } from './js/quotes.js';
+    import { HELP } from './js/support.js';
 
     const results = [];
     const test = (name, fn) => {
@@ -196,6 +198,31 @@
       eq(s.legacyCheckins.map((c) => c.id), ['x']);
       eq(s.sessions.length, 1);
       eq(migrate(s), s);
+    });
+
+    // ---------- Gefühle, Zitate ----------
+    test('Vorlagen-IDs eindeutig, Icons vorhanden', () => {
+      const ids = TEMPLATES.map((t) => t.id);
+      eq(new Set(ids).size, ids.length);
+      for (const [k, a] of Object.entries(AREAS)) ok(a.icon && a.short, `Icon/Kurzname fehlt in ${k}`);
+    });
+    test('Unterstützung: nur bei emotionalen Zielen und zwei schweren Wochen in Folge', () => {
+      const g = { area: 'gefuehle', reviews: [{ rating: 4 }, { rating: 2 }, { rating: 1 }] };
+      ok(G.needsSupport(g));
+      ok(!G.needsSupport({ ...g, reviews: [{ rating: 1 }, { rating: 3 }] }));
+      ok(!G.needsSupport({ ...g, reviews: [{ rating: 1 }] }));
+      ok(!G.needsSupport({ ...g, area: 'finanzen' }));
+    });
+    test('Hilfe-Nummern: gültige tel-Links', () => {
+      for (const l of HELP.lines) ok(/^\d{6,11}$/.test(l.tel), l.tel);
+    });
+    test('Tageszitat: stabil pro Tag, passend zum Bereich, alle mit Quelle', () => {
+      for (const q of QUOTES) ok(q.text && q.author && q.source && q.areas.length, q.text);
+      eq(quoteOfDay('2026-12-30', ['gefuehle']), quoteOfDay('2026-12-30', ['gefuehle']));
+      ok(quoteOfDay('2026-12-30', ['gefuehle']).areas.includes('gefuehle'));
+      ok(quoteOfDay('2026-12-31', ['finanzen']).areas.includes('finanzen'));
+      const week = new Set([...Array(14)].map((_, i) => quoteOfDay(`2027-01-${String(i + 1).padStart(2, '0')}`, []).text));
+      ok(week.size > 5, 'zu wenig Abwechslung');
     });
 
     // ---------- Training ----------

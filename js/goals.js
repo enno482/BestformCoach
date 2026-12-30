@@ -299,3 +299,15 @@ export function fmtNum(v) {
   if (v === '' || v == null || Number.isNaN(Number(v))) return '';
   return Number(v).toLocaleString('de-DE', { maximumFractionDigits: 1 });
 }
+
+// ---------- Wohlbefinden ----------
+
+/**
+ * Braucht jemand mehr Unterstützung als die App? Bei emotionalen Zielen:
+ * die letzten zwei Wochenrückblicke mit Wohlbefinden 1–2 (von 5).
+ */
+export function needsSupport(goal, emotionalAreas = ['gefuehle']) {
+  if (!emotionalAreas.includes(goal.area)) return false;
+  const last = (goal.reviews || []).slice(-2);
+  return last.length === 2 && last.every((r) => Number(r.rating) <= 2);
+}

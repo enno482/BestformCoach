@@ -6,15 +6,46 @@ import { uid } from '../store.js';
 import { toKey, today, mondayOf, fmtDate } from '../dates.js';
 import { WEEKDAYS_SHORT } from '../plan.js';
 import { lineChart } from '../charts.js';
+import { icon, ring } from '../icons.js';
+import { HELP, TOOLBOX } from '../support.js';
+import { EMOTIONAL_AREAS } from '../templates.js';
 
 const todayKey = () => toKey(today());
 const activeGoals = () => app.state.goals.filter((g) => g.status === 'active');
 
 // ---------- Gemeinsame Bausteine ----------
 
+/** style-Attribut, das die Bereichsfarbe als --c setzt. */
+export function areaStyle(area) {
+  return `style="--c: var(--area-${AREAS[area] ? area : 'persoenlich'})"`;
+}
+
+export function areaIcon(area, size = 22) {
+  const a = AREAS[area] || AREAS.persoenlich;
+  return `<span class="area-ico" ${areaStyle(area)}>${icon(a.icon, size)}</span>`;
+}
+
 export function areaChip(area) {
   const a = AREAS[area] || AREAS.persoenlich;
-  return `<span class="chip">${a.icon} ${esc(a.label)}</span>`;
+  return `<span class="chip" ${areaStyle(area)}>${icon(a.icon, 16)} ${esc(a.label)}</span>`;
+}
+
+/** Hilfe-Karte mit Telefonnummern (Gefühle & Psyche, Daten-Seite, Check-in). */
+export function helpCard(intro = HELP.intro) {
+  return `<section class="card help">
+    <h2>${icon('phone', 20)} Hilfe, wenn es schwer wird</h2>
+    <p class="small">${esc(intro)}</p>
+    <ul>${HELP.lines.map((l) => `<li><a class="tel" href="tel:${l.tel}">${icon('phone', 18)}<span><b>${l.display}</b><small>${esc(l.label)}</small></span></a></li>`).join('')}</ul>
+    <p class="small"><b>${esc(HELP.emergency)}</b></p>
+    <p class="small muted">${esc(HELP.disclaimer)}</p>
+  </section>`;
+}
+
+export function toolboxCard() {
+  return `<section class="card toolbox">
+    <h2>${icon('wind', 20)} Sofort-Übungen</h2>
+    ${TOOLBOX.map((t) => `<details><summary>${esc(t.title)}</summary><p>${esc(t.text)}</p></details>`).join('')}
+  </section>`;
 }
 
 export function progressBar(ratio, label = '') {
@@ -100,41 +131,46 @@ export function renderGoals() {
   const wk = toKey(mondayOf(today()));
 
   app.main.innerHTML = `
-    <div class="row between"><h1>Ziele <span class="muted">${active.length}/${G.MAX_ACTIVE_GOALS} aktiv</span></h1>
-      ${full ? '' : '<a class="btn primary small" href="#ziel-neu">+ Neues Ziel</a>'}</div>
+    <div class="row between"><h1>Deine Ziele</h1>
+      ${full ? '' : `<a class="btn primary small" href="#ziel-neu">${icon('plus', 18)} Neues Ziel</a>`}</div>
     ${active.length ? active.map((g) => goalCard(g, wk)).join('') : emptyState()}
-    ${full ? '<p class="card muted">Drei aktive Ziele sind das Maximum – mehr verteilt die Kraft zu sehr. Pausiere oder schließe eins ab, um ein neues anzufangen.</p>' : ''}
-    ${paused.length ? `<h2>Pausiert</h2>${paused.map((g) => goalCard(g, wk)).join('')}` : ''}
-    ${done.length ? `<details class="card"><summary>Erreicht (${done.length})</summary><ul class="plain">${done.map((g) =>
-      `<li><a href="#ziel?id=${g.id}">✓ ${esc(g.title)}</a> <span class="muted small">${g.finished ? fmtDate(g.finished, true) : ''}</span></li>`).join('')}</ul></details>` : ''}
+    ${full ? '<p class="fb small">Drei aktive Ziele sind das Maximum – mehr verteilt die Kraft zu sehr. Pausiere oder schließe eins ab, um ein neues anzufangen.</p>' : ''}
+    ${paused.length ? `<h2 class="section-title">Pausiert</h2>${paused.map((g) => goalCard(g, wk)).join('')}` : ''}
+    ${done.length ? `<h2 class="section-title">Erreicht</h2><section class="card"><ul class="plain">${done.map((g) =>
+      `<li><a href="#ziel?id=${g.id}">${esc(g.title)}</a> <span class="muted small">${g.finished ? fmtDate(g.finished, true) : ''}</span></li>`).join('')}</ul></section>` : ''}
   `;
+}
+
+export function areaGrid(selected = '', asLinks = true) {
+  return `<div class="area-grid">${Object.entries(AREAS).map(([k, a]) => asLinks
+    ? `<a class="area-btn" href="#ziel-neu?area=${k}" ${areaStyle(k)}>${areaIcon(k, 20)}${esc(a.label)}</a>`
+    : `<button type="button" class="area-btn ${selected === k ? 'on' : ''}" data-area="${k}" ${areaStyle(k)}>${areaIcon(k, 20)}${esc(a.label)}</button>`).join('')}</div>`;
 }
 
 function emptyState() {
   return `<section class="card">
     <h2>Was willst du erreichen?</h2>
-    <p>Wähle einen Bereich – du bekommst Vorlagen oder formulierst dein eigenes Ziel. Die App macht daraus Etappen und einen kleinen Wochenplan.</p>
-    <div class="area-grid">${Object.entries(AREAS).map(([k, a]) =>
-      `<a class="area-btn" href="#ziel-neu?area=${k}"><span>${a.icon}</span>${esc(a.label)}</a>`).join('')}</div>
+    <p class="muted">Wähle einen Bereich – du bekommst Vorlagen oder formulierst dein eigenes Ziel. Die App macht daraus Etappen und einen kleinen Wochenplan.</p>
+    ${areaGrid()}
   </section>`;
 }
 
+/** Kompakte Zielkarte: Bereichs-Icon, Titel, eine Zeile Stand, Fortschrittsring. */
 export function goalCard(g, weekKey) {
   const ci = G.currentMilestoneIndex(g);
   const cur = ci >= 0 ? g.milestones[ci] : null;
   const q = G.weekQuota(g, weekKey, todayKey());
   const isNum = g.type === 'target' || g.type === 'skill';
   const p = G.pace(g, todayKey());
-  return `<a class="card goal-card" href="#ziel?id=${g.id}">
-    <div class="row between">${areaChip(g.area)}${g.status === 'paused' ? '<span class="badge muted">pausiert</span>' : ''}</div>
-    <h2>${esc(g.title)}</h2>
-    ${progressBar(G.progressRatio(g), g.title)}
-    <p class="small">
-      ${isNum ? `<b>${G.fmtNum(G.currentValue(g))} ${esc(g.unit)}</b> von ${G.fmtNum(g.target)} ${esc(g.unit)}` : `${g.milestones.filter((m) => m.done).length} von ${g.milestones.length} Etappen`}
-      ${p ? ` · ${paceText(p, g.unit)}` : ''}
-    </p>
-    ${cur ? `<p class="small"><span class="muted">Aktuelle Etappe:</span> ${esc(cur.title)}</p>` : ''}
-    ${g.status === 'active' && q.planned ? `<p class="small muted">Diese Woche: ${q.done} von ${q.planned} Schritten</p>` : ''}
+  const line1 = isNum
+    ? `${G.fmtNum(G.currentValue(g))} von ${G.fmtNum(g.target)} ${esc(g.unit)}${p ? ` · ${paceText(p, g.unit)}` : ''}`
+    : cur ? `Jetzt: ${esc(cur.title)}` : 'Alle Etappen geschafft';
+  const line2 = g.status === 'paused' ? 'pausiert'
+    : q.planned ? `Diese Woche ${q.done} von ${q.planned}` : '';
+  return `<a class="card goal-card" href="#ziel?id=${g.id}" ${areaStyle(g.area)}>
+    ${areaIcon(g.area)}
+    <span class="gc-main"><b>${esc(g.title)}</b><small>${line1}</small>${line2 ? `<small>${line2}</small>` : ''}</span>
+    ${ring(G.progressRatio(g))}
   </a>`;
 }
 
@@ -186,8 +222,8 @@ export function renderWizard() {
     const tpls = TEMPLATES.filter((t) => t.area === draft.area);
     body = `
       <p>In welchem Bereich?</p>
-      <div class="area-grid">${Object.entries(AREAS).map(([k, a]) =>
-        `<button type="button" class="area-btn ${draft.area === k ? 'on' : ''}" data-area="${k}"><span>${a.icon}</span>${esc(a.label)}</button>`).join('')}</div>
+      ${areaGrid(draft.area, false)}
+      ${EMOTIONAL_AREAS.includes(draft.area) ? `<p class="fb small">Hier geht es um kleine, alltagstaugliche Schritte. Die App ersetzt keine Therapie – Hilfe-Nummern findest du in jedem Ziel dieses Bereichs.</p>` : ''}
       ${draft.area ? `
         <p>Vorlage wählen <span class="muted">– oder unten selbst formulieren</span></p>
         <div class="tpl-list">${tpls.map((t) => `<button type="button" class="tpl ${draft.templateId === t.id ? 'on' : ''}" data-tpl="${t.id}">
@@ -375,17 +411,20 @@ export function renderGoal() {
   const q = G.weekQuota(g, wk, todayKey());
   const good = G.goodWeeksInRow(g, today());
 
+  const emotional = EMOTIONAL_AREAS.includes(g.area);
   app.main.innerHTML = `
-    <p><a href="#ziele">‹ Ziele</a></p>
-    <div class="row between">${areaChip(g.area)}<span class="chip">${TYPES[g.type].label}</span></div>
-    <h1>${esc(g.title)} ${g.status === 'paused' ? '<span class="badge muted">pausiert</span>' : g.status === 'done' ? '<span class="badge good">erreicht</span>' : ''}</h1>
+    <div ${areaStyle(g.area)}>
+    <a class="back" href="#ziele">${icon('back', 18)} Ziele</a>
+    <div class="goal-head">${areaIcon(g.area, 24)}<div>${areaChip(g.area)}<h1>${esc(g.title)}</h1></div></div>
+    ${g.status === 'paused' ? '<p><span class="badge">pausiert</span></p>' : g.status === 'done' ? '<p><span class="badge good">erreicht</span></p>' : ''}
     ${g.why ? `<blockquote class="why">${esc(g.why)}</blockquote>` : ''}
+    ${emotional && G.needsSupport(g) ? `<p class="fb alert">Deine letzten Rückblicke klingen schwer. Das ist kein Versagen – aber ein Zeichen, dir Unterstützung zu holen. Sprich mit jemandem (Nummern unten) oder mit deiner Hausärztin.</p>` : ''}
 
     <section class="card">
-      <h2>Fortschritt</h2>
+      <div class="section-head"><h2>Fortschritt</h2><span class="count">${TYPES[g.type].label}</span></div>
       ${progressBar(G.progressRatio(g), g.title)}
       ${isNum ? `
-        <p class="big">${G.fmtNum(G.currentValue(g))} ${esc(g.unit)} <span class="muted small">Start ${G.fmtNum(g.start)} → Ziel ${G.fmtNum(g.target)}${g.deadline ? ` bis ${fmtDate(g.deadline, true)}` : ''}</span></p>
+        <div class="stat"><span class="big">${G.fmtNum(G.currentValue(g))} ${esc(g.unit)}</span> <span class="muted small">Start ${G.fmtNum(g.start)} → Ziel ${G.fmtNum(g.target)}${g.deadline ? ` bis ${fmtDate(g.deadline, true)}` : ''}</span></div>
         ${p ? `<p class="fb ${p.status === 'behind' ? 'warn' : 'good'}">${paceText(p, g.unit)} <span class="muted small">(Plan heute: ${G.fmtNum(p.expected)} ${esc(g.unit)})</span></p>` : ''}
         ${g.status === 'active' ? `<form id="val" class="row">
           <label>Neuer Wert (${esc(g.unit)}) <input id="val-in" inputmode="decimal" required></label>
@@ -398,7 +437,7 @@ export function renderGoal() {
       <h2>Etappen</h2>
       <ol class="ms plain">${g.milestones.map((m, i) => `<li class="${m.done ? 'done' : i === ci ? 'current' : ''}">
         <label class="check"><input type="checkbox" data-ms="${i}" ${m.done ? 'checked' : ''} ${g.status !== 'active' ? 'disabled' : ''}>
-        <span><b>${esc(m.title)}</b><small>${m.done ? `geschafft am ${fmtDate(m.done, true)}` : `${m.weeks} ${m.weeks === 1 ? 'Woche' : 'Wochen'} · bis ca. ${fmtDate(due[i], true)}`}${i === ci ? ' · <b>jetzt dran</b>' : ''}</small></span></label>
+        <span><b>${esc(m.title)}</b><small>${i === ci ? '<span class="tag-now">Jetzt dran</span> · ' : ''}${m.done ? `geschafft am ${fmtDate(m.done, true)}` : `${m.weeks} ${m.weeks === 1 ? 'Woche' : 'Wochen'} · bis ca. ${fmtDate(due[i], true)}`}</small></span></label>
       </li>`).join('')}</ol>
     </section>
 
@@ -407,6 +446,7 @@ export function renderGoal() {
       <ul class="plain">${g.steps.map((s) => `<li><p>${ifThen(s)}</p><p class="muted small">${daysLabel(s.days)}${s.minimum ? ` · Mindestens: ${esc(s.minimum)}` : ''}</p></li>`).join('')}</ul>
       ${g.obstacle ? `<p class="small"><span class="muted">Hindernis:</span> ${esc(g.obstacle)}</p>` : ''}
     </section>
+    ${emotional ? toolboxCard() + helpCard() : ''}
 
     ${g.reviews?.length ? `<details class="card"><summary>Wochenrückblicke (${g.reviews.length})</summary>
       <ul class="plain">${[...g.reviews].reverse().map((r) => `<li><b>${fmtDate(r.date, true)}</b> · ${'★'.repeat(r.rating || 0)}${'☆'.repeat(5 - (r.rating || 0))}
@@ -418,6 +458,7 @@ export function renderGoal() {
       ${g.status === 'paused' ? '<button class="btn" id="g-resume">Fortsetzen</button>' : ''}
       ${g.status !== 'done' ? '<button class="btn" id="g-done">Ziel erreicht</button>' : ''}
       <button class="btn danger ghost" id="g-del">Löschen</button>
+    </div>
     </div>
   `;
 

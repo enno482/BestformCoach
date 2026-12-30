@@ -2,7 +2,8 @@
 import { app, commit, esc, num, parseNum, toast, $, $$ } from '../ui.js';
 import * as G from '../goals.js';
 import { toKey, today, addDays, mondayOf, fmtDate } from '../dates.js';
-import { areaChip, paceText, addValue } from './goals.js';
+import { areaChip, paceText, addValue, helpCard } from './goals.js';
+import { EMOTIONAL_AREAS } from '../templates.js';
 
 export function renderCheckin() {
   const t = today();
@@ -23,7 +24,7 @@ export function renderCheckin() {
     <h1>Wochen-Check-in</h1>
     <p class="muted">Rückblick auf die Woche ${fmtDate(prevWk)}–${fmtDate(addDays(mondayOf(t), -1), true)}. Ehrlich statt perfekt.</p>
     ${open.map((g) => reviewForm(g, prevWk, key)).join('')}
-    ${!open.length ? '<p class="card">✓ Alles reflektiert. Bis nächsten Montag – und jetzt: Heute zählt.</p>' : ''}
+    ${!open.length ? '<p class="card">Alles reflektiert. Bis nächsten Montag – und jetzt: Heute zählt.</p>' : ''}
     ${reviewed.map((g) => {
       const r = g.reviews.find((x) => x.weekKey === wk);
       return `<a class="card goal-card" href="#ziel?id=${g.id}"><div class="row between">${areaChip(g.area)}<span class="badge good">reflektiert</span></div>
@@ -47,6 +48,7 @@ function reviewForm(g, prevWk, key) {
   const due = ci >= 0 ? G.milestoneDueDates(g)[ci] : null;
   const overdue = due && due < key;
   const id = g.id;
+  const emotional = EMOTIONAL_AREAS.includes(g.area);
   return `<form class="card review" data-review="${id}" novalidate>
     <div class="row between">${areaChip(g.area)}<a class="small" href="#ziel?id=${id}">Ziel öffnen</a></div>
     <h2>${esc(g.title)}</h2>
@@ -57,9 +59,11 @@ function reviewForm(g, prevWk, key) {
       <label class="block">Aktueller Wert (${esc(g.unit)}) <span class="muted">optional</span>
         <input name="value" inputmode="decimal" placeholder="${num(G.currentValue(g))}"></label>` : ''}
 
-    <fieldset><legend>Wie zufrieden bist du mit der Woche?</legend>
-      <div class="seg stars">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="rating" value="${n}" required><span>${n}</span></label>`).join('')}</div>
+    <fieldset><legend>${emotional ? 'Wie geht es dir diese Woche?' : 'Wie zufrieden bist du mit der Woche?'}</legend>
+      <div class="seg stars">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="rating" value="${n}" required aria-label="${n} von 5"><span>${n}</span></label>`).join('')}</div>
+      <div class="scale-labels"><span>${emotional ? 'sehr schlecht' : 'gar nicht'}</span><span>${emotional ? 'richtig gut' : 'sehr'}</span></div>
     </fieldset>
+    ${emotional && G.needsSupport(g) ? helpCard('Seit einigen Wochen geht es dir schlecht. Hol dir bitte Unterstützung – du musst das nicht allein tragen:') : ''}
     <label class="block">Was hat geholfen – was hat gebremst?
       <textarea name="note" rows="2" placeholder="z. B. Montags klappt's, freitags nie."></textarea></label>
 

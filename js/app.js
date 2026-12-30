@@ -1,6 +1,7 @@
 // Einstieg: Routing über den URL-Hash, Service Worker.
 import { app, commit } from './ui.js';
 import * as store from './store.js';
+import { icon } from './icons.js';
 import { renderToday } from './views/today.js';
 import { renderWeek } from './views/week.js';
 import { renderGoals, renderGoal, renderWizard } from './views/goals.js';
@@ -9,6 +10,7 @@ import { renderTraining } from './views/training.js';
 import { renderData } from './views/data.js';
 
 app.main = document.getElementById('main');
+document.querySelectorAll('[data-icon]').forEach((a) => a.insertAdjacentHTML('afterbegin', icon(a.dataset.icon)));
 
 const ROUTES = {
   heute: renderToday,
